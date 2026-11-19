@@ -1,0 +1,18 @@
+# dependencies and runtime data – never committed
+source/node_modules/
+source/*.db
+source/*.db-wal
+source/*.db-shm
+source/data/
+source/uploads/
+source/logs/
+source/config/local.json
+source/config/*.key
+source/config/*.pem
+*.env
+.env*
+# large generated artefacts
+backups/
+release/*.zip
+release/build/
+reports/tmp/

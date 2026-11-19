@@ -1,0 +1,60 @@
+# AppForge – development progress
+
+Statuses: NOT STARTED · IN PROGRESS · IMPLEMENTED · TESTING · VERIFIED · BLOCKED.
+A feature is only VERIFIED after its tests pass. Percentages count VERIFIED features only.
+
+## Summary
+| | Count |
+|---|---|
+| Agreed features | 50 |
+| VERIFIED | 28 |
+| BLOCKED (needs something outside this machine) | 1 |
+| IN PROGRESS / NOT STARTED | 21 |
+| Bugs B1–B8 | 8 fixed, 8 verified |
+| **Verified completion** | **28 / 50 = 56%** |
+
+## Phase log
+| Phase | Status | Notes |
+|---|---|---|
+| 0 – Protect the project | VERIFIED | Backup zip + SHA-256 list in `backups/`, verified by extraction (0 mismatches). Working copy in `source/` (0 mismatches). Original left at `E:\project\AppForge`. Git baseline commit. Original configuration in `documentation/ORIGINAL_CONFIGURATION.md`. |
+| 1 – Fix the 8 bugs | VERIFIED | Fixed before the move; re-run in `source/`: `npm test` 12/12 pass. |
+
+## Bugs
+| Bug | Status | Files | Tests | Result |
+|---|---|---|---|---|
+| B1 Field rename breaks references | VERIFIED | appforge.html (`renameFieldRefs`) | Browser check: 13 reference types + server formula | Pass |
+| B2 App import loses records | VERIFIED | appforge.html (`freshRecordIds`), server.js (409 on id clash) | `tests/bugfixes.test.js` + browser import ×2 | Pass |
+| B3 Sync skips validation | VERIFIED | server.js (`cleanSync`) | 5 tests | Pass |
+| B4 Sync accepts unknown forms | VERIFIED | server.js | 1 test | Pass |
+| B5 REST ignores defaults | VERIFIED | server.js (`cleanData` defaults) | 2 tests | Pass |
+| B6 Wrong error when Ollama is down | VERIFIED | server.js (`generateApi`) | 1 test | Pass |
+| B7 javascript: URLs (stored XSS) | VERIFIED | server.js (`SAFE_URL`), appforge.html | 1 test (5 variants) + browser | Pass |
+| B8 Webhook SSRF | VERIFIED | server.js (`postWebhook`, `guardedLookup`) | 1 test (4 address types) + public/allow-flag check | Pass |
+
+## Features
+| # | Feature | Status | Files changed | Tests | Result | Remaining work |
+|---|---|---|---|---|---|---|
+| 1–27 | Features verified in the audit (builder, reports, workflows, approvals, portal, email, AI generator…) | VERIFIED | – | Audit run 2026-11-19 (~110 checks) | Pass | – |
+| 28 | App JSON import/export | VERIFIED | appforge.html, server.js | B2 tests | Pass | – |
+| 29 | AI generator – Claude provider | BLOCKED | generator.js | – | – | Needs an Anthropic API key (`ANTHROPIC_API_KEY`) to test a real call |
+| 30 | Mobile-friendly web UI | NOT STARTED | | | | |
+| 31 | Advanced permissions | NOT STARTED | | | | |
+| 32 | Scripting | NOT STARTED | | | | |
+| 33 | Integrations | NOT STARTED | | | | |
+| 34 | Additional field types | NOT STARTED | | | | |
+| 35 | Additional report types | NOT STARTED | | | | |
+| 36 | Record history / audit trail | NOT STARTED | | | | |
+| 37 | 2FA, SSO, passkeys | NOT STARTED | | | | |
+| 38 | AI assistant and agents | NOT STARTED | | | | |
+| 39 | MCP access | NOT STARTED | | | | |
+| 40 | Native Android / iOS apps | NOT STARTED | | | | |
+| 41 | Staging / production publishing | NOT STARTED | | | | |
+| 42 | Backup and restore | NOT STARTED | | | | |
+| 43 | Monitoring, health, logs | NOT STARTED | | | | |
+| 44 | Production deployment | NOT STARTED | | | | |
+| 45 | Large-data support | NOT STARTED | | | | |
+| 46 | Record templates / PDF / print | NOT STARTED | | | | |
+| 47 | Internationalization | NOT STARTED | | | | |
+| 48 | Payments | NOT STARTED | | | | |
+| 49 | Notifications (in-app, SMS, push) | NOT STARTED | | | | |
+| 50 | Automated testing for apps | NOT STARTED | | | | |

@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppForge</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--ink:#1c2230;--muted:#667085;--line:#e3e6eb;
+  --accent:#3b5bdb;--accent-soft:#e8edff;--danger:#d64545;--ok:#2f9e6b;
+  --radius:8px;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151c;--panel:#1a1f29;--ink:#e6e9ef;--muted:#98a2b3;--line:#2a3140;
+  --accent:#7b93ff;--accent-soft:#232c4a;--danger:#f07070;--ok:#4cc38a;--shadow:none}}
+:root[data-theme="dark"]{--bg:#12151c;--panel:#1a1f29;--ink:#e6e9ef;--muted:#98a2b3;--line:#2a3140;
+  --accent:#7b93ff;--accent-soft:#232c4a;--danger:#f07070;--ok:#4cc38a;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input[type=checkbox]{width:auto}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--danger)}
+button.sm{padding:3px 8px;font-size:12px}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+.brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--accent);display:inline-block}
+.nav a{display:block;padding:6px 9px;border-radius:6px;color:var(--ink);text-decoration:none;cursor:pointer}
+.nav a.on,.nav a:hover{background:var(--accent-soft)}
+.nav .h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 4px}
+main{padding:20px;min-width:0}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:20px;margin:0;flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.builder{display:grid;grid-template-columns:180px 1fr 260px;gap:14px;align-items:start}
+.palette button{display:block;width:100%;text-align:left;margin-bottom:6px}
+.canvas{min-height:300px}
+.fld{border:1px dashed var(--line);border-radius:6px;padding:10px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+.fld.sel{border-color:var(--accent);border-style:solid}
+.fld .tag{font-size:11px;color:var(--muted);float:right}
+.drop{border:2px dashed var(--accent);background:var(--accent-soft)}
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-weight:600;margin-bottom:4px}
+.req{color:var(--danger)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transform:uppercase}
+.tablewrap{overflow-x:auto}
+.kanban{display:flex;gap:12px;overflow-x:auto;align-items:flex-start}
+.col{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:220px;flex:1}
+.kcard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;cursor:grab}
+.bar{height:22px;background:var(--accent);border-radius:4px}
+.kpi b{display:block;font-size:28px}
+.toast{position:fixed;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none;max-width:320px}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}
+code{background:var(--bg);padding:1px 5px;border-radius:4px}
+@media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
+  .builder{grid-template-columns:1fr}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side"></aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ---------- storage ---------- */
+const KEY='appforge.v1';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={apps:[]};
+let API=location.protocol.startsWith('http'); // served by server.js → SQLite; opened as a file → browser storage
+let memOnly=false;
+/* Server sync: keep a snapshot of what the server has, send only the differences. */
+const synced={}; // appId -> {def:string, recs:Map(id -> json)}
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null});
+const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
+function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
+let chain=Promise.resolve(),saveErr=false;
+let ME=null; // signed-in user {id,email,name,role,...}; stays null in browser-only mode
+const canBuild=()=>!API||(ME&&ME.role!=='user');
+async function call(method,url,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  if(r.status===401&&!/api\/(login|setup|me\/password)/.test(url)){ME=null;renderAuth(false);throw new Error('Signed out')}
+  const t=await r.text();const j=t?JSON.parse(t):null;
+  if(!r.ok)throw Object.assign(new Error(j?.error||('Error '+r.status)),{status:r.status});
+  return j;
+}
+function save(){
+  if(!API){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!memOnly){memOnly=true;toast('Storage unavailable – data kept in memory only')}}return}
+  const jobs=[];
+  for(const id of Object.keys(synced))if(!S.apps.some(a=>a.id===id)){delete synced[id];jobs.push(()=>call('DELETE','api/apps/'+encodeURIComponent(id)))}
+  for(const a of S.apps){
+    const s=synced[a.id]||{def:'',recs:new Map()},body={upserts:[],deletes:[]},seen=new Map();
+    const d=defStr(a);if(d!==s.def)body.definition=JSON.parse(d);
+    for(const [fid,list] of Object.entries(a.records||{}))for(const r of list){const j=recStr(fid,r);seen.set(r.id,j);if(s.recs.get(r.id)!==j)body.upserts.push({id:r.id,...JSON.parse(j)})}
+    for(const id of s.recs.keys())if(!seen.has(id))body.deletes.push(id);
+    if(!synced[a.id]&&!body.definition)body.definition=JSON.parse(d);
+    if(!body.definition&&!body.upserts.length&&!body.deletes.length)continue;
+    synced[a.id]={def:d,recs:seen};
+    jobs.push(()=>call('POST','api/apps/'+encodeURIComponent(a.id)+'/sync',body).then(j=>applyServer(a.id,j)).catch(e=>{delete synced[a.id];throw e}));
+  }
+  for(const j of jobs)chain=chain.then(j).then(()=>{if(saveErr){saveErr=false;toast('Saved to server')}}).catch(e=>{if(!ME)return;toast('Not saved: '+e.message);
+    // The server refused the data itself (invalid values, id clash): retrying can't help, so reload the server's
+    // version and drop the rejected change. Other failures (network) are kept and retried on the next edit.
+    if(e.status===400||e.status===409){saveErr=false;setTimeout(()=>refreshFromServer(true))}else saveErr=true});
+}
+// Merge records that server-side workflows changed or created, and show their messages.
+function applyServer(appId,j){const a=S.apps.find(x=>x.id===appId);if(!a||!j)return;
+  for(const r of j.records||[]){const list=a.records[r.formId]=a.records[r.formId]||[];
+    const obj={id:r.id,createdAt:r.createdAt,updatedAt:r.updatedAt??undefined,createdBy:r.createdBy,approval:r.approval,data:r.data};
+    const i=list.findIndex(x=>x.id===r.id);if(i<0)list.push(obj);else list[i]=obj;
+    synced[appId]?.recs.set(r.id,recStr(r.formId,obj))}
+  if(j.records?.length&&!document.getElementById('modal'))render();
+  if(j.messages?.length)toast(j.messages.join(' · '));
+  if(V.sec==='workflows')loadRuns()}
+async function load(){
+  if(API&&resetToken())return renderReset(false);
+  if(API){
+    let r;try{r=await fetch('api/me')}catch(e){r=null}
+    if(r&&r.status===401){const j=await r.json();return renderAuth(j.needsSetup)}
+    if(r&&r.ok){ME=await r.json();
+      if(ME.role==='portal'){document.getElementById('side').innerHTML='';return document.getElementById('main').innerHTML=`<div class="card" style="max-width:440px;margin:10vh auto">
+        <b>This is a customer portal account.</b><p class="muted">Open your portal instead:</p>${ME.apps.map(id=>`<p><a href="/portal/${encodeURIComponent(id)}">Go to your portal</a></p>`).join('')||'<p class="muted">No portal is linked to this account.</p>'}
+        <button onclick="logout()">Sign out</button></div>`}
+      try{S={apps:await call('GET','api/apps')};S.apps.forEach(snapshot)}catch(e){toast(e.message)}
+      render();await loadInbox();INBOX=null;return renderSide()} // fetch the approvals count for the sidebar
+    API=false;toast('Server not reachable – using browser storage');
+  }
+  try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.apps)S=x}catch(e){}
+  render();
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- field types ---------- */
+const TYPES={
+  text:'Single line',textarea:'Multi line',number:'Number',decimal:'Decimal',currency:'Currency',
+  email:'Email',phone:'Phone',url:'URL',date:'Date',datetime:'Date-time',
+  dropdown:'Dropdown',radio:'Radio',multiselect:'Multi select',checkbox:'Checkbox',
+  lookup:'Lookup',formula:'Formula',rating:'Rating'
+};
+const ident=s=>(s||'field').replace(/[^A-Za-z0-9_]/g,'_').replace(/^(\d)/,'_$1');
+
+/* ---------- view state ---------- */
+let V={appId:null,sec:'home',id:null,sel:null,sort:null,q:''};
+const app=()=>S.apps.find(a=>a.id===V.appId);
+const form=(a,id)=>a.forms.find(f=>f.id===id);
+const go=(o)=>{Object.assign(V,o);render()};
+
+/* ---------- sample app ---------- */
+function sampleApp(){
+  const cust={id:uid(),name:'Customers',fields:[
+    {id:uid(),type:'text',label:'Name',name:'Name',required:true},
+    {id:uid(),type:'email',label:'Email',name:'Email'},
+    {id:uid(),type:'dropdown',label:'Tier',name:'Tier',options:['Bronze','Silver','Gold'],default:'Bronze'}]};
+  const ord={id:uid(),name:'Orders',fields:[
+    {id:uid(),type:'lookup',label:'Customer',name:'Customer',lookupForm:cust.id,required:true},
+    {id:uid(),type:'number',label:'Qty',name:'Qty',default:'1',required:true},
+    {id:uid(),type:'currency',label:'Unit price',name:'Unit_price',required:true},
+    {id:uid(),type:'formula',label:'Total',name:'Total',formula:'Qty * Unit_price'},
+    {id:uid(),type:'dropdown',label:'Status',name:'Status',options:['New','Packed','Shipped','Delivered'],default:'New'},
+    {id:uid(),type:'checkbox',label:'Priority',name:'Priority'}]};
+  const a={id:uid(),name:'Order Tracker',forms:[cust,ord],records:{},reports:[],workflows:[],pages:[],approvals:[]};
+  a.records[cust.id]=[['Asha','asha@example.com','Gold'],['Ravi','ravi@example.com','Silver']].map(([n,e,t])=>({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:{Name:n,Email:e,Tier:t}}));
+  const c0=a.records[cust.id][0].id,c1=a.records[cust.id][1].id;
+  a.records[ord.id]=[[c0,3,250,'New'],[c1,1,1200,'Shipped'],[c0,5,90,'Packed']].map(([c,q,p,s])=>({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:{Customer:c,Qty:q,Unit_price:p,Total:q*p,Status:s,Priority:false}}));
+  a.reports.push({id:uid(),name:'All orders',formId:ord.id,type:'table'},
+                 {id:uid(),name:'Order board',formId:ord.id,type:'kanban',groupBy:'Status'},
+                 {id:uid(),name:'Orders by status',formId:ord.id,type:'chart',groupBy:'Status',agg:'sum',aggField:'Total'});
+  a.workflows.push({id:uid(),name:'Flag big orders',formId:ord.id,event:'both',cond:{field:'Total',op:'>',value:'2000'},
+    actions:[{type:'set',field:'Priority',value:'true'},{type:'alert',message:'Big order flagged as priority'}]});
+  a.pages.push({id:uid(),name:'Dashboard',widgets:[
+    {type:'kpi',formId:ord.id,label:'Orders'},{type:'kpi',formId:ord.id,label:'Revenue',agg:'sum',aggField:'Total'},
+    {type:'kpi',formId:cust.id,label:'Customers'},{type:'report',reportId:a.reports[2].id}]});
+  return a;
+}
+
+/* ---------- sidebar ---------- */
+function renderSide(){
+  const a=app();
+  let h=`<div class="brand"><i></i>AppForge</div>
+  <div class="nav"><a class="${!a&&V.sec==='home'?'on':''}" onclick="go({appId:null,sec:'home'})">All apps</a>`;
+  const b=canBuild(),add=(fn,txt)=>b?`<a class="muted" onclick="${fn}">${txt}</a>`:'';
+  if(a){
+    const L=(sec,id,txt)=>`<a class="${V.sec===sec&&V.id===id?'on':''}" onclick="go({sec:'${sec}',id:${id?`'${id}'`:null},sel:null,q:'',sort:null})">${esc(txt)}</a>`;
+    h+=`<div class="h">${esc(a.name)}</div>`;
+    h+=`<div class="h">Forms</div>`+a.forms.map(f=>L('entry',f.id,f.name)).join('')+add('newForm()','+ New form');
+    h+=`<div class="h">Reports</div>`+a.reports.map(r=>L('report',r.id,r.name)).join('')+add('reportModal()','+ New report');
+    if(b||a.pages.length)h+=`<div class="h">Pages</div>`+a.pages.map(p=>L('page',p.id,p.name)).join('')+add('newPage()','+ New page');
+    if(b)h+=`<div class="h">Build</div>`+L('forms',null,'Form builder')+L('workflows',null,'Workflows')+(API?L('approvals',null,'Approvals')+L('portal',null,'Customer portal'):'')+L('settings',null,'App settings');
+  }
+  if(ME){
+    const G=(sec,txt)=>`<a class="${V.sec===sec?'on':''}" onclick="USERS=null;INBOX=null;go({appId:null,sec:'${sec}',id:null})">${txt}</a>`;
+    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`My approvals${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+G('account','My account')+`<a onclick="logout()">Sign out</a>`;
+  }
+  document.getElementById('side').innerHTML=h+'</div>';
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  const b=canBuild();
+  return `<div class="top"><h1>Your apps</h1>${b?`${API?'<button class="primary" onclick="genModal()">✨ Generate with AI</button>':''}
+    <button onclick="importApp()">Import</button>
+    <button onclick="addSample()">Add sample app</button>
+    <button class="primary" onclick="newApp()">+ New app</button>`:''}</div>
+  <div class="grid">${S.apps.map(a=>`<div class="card"><b>${esc(a.name)}</b>
+    <div class="muted">${a.forms.length} forms · ${a.reports.length} reports${b?` · ${a.workflows.length} workflows`:''}</div>
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="openApp('${a.id}')">Open</button>
+    ${b?`<button class="danger" onclick="delApp('${a.id}')">Delete</button>`:''}</div></div>`).join('')||
+    `<div class="card muted">${b?'No apps yet. Create one, or add the sample app to explore.':'No apps have been shared with you yet. Ask an admin for access.'}</div>`}</div>`;
+}
+
+/* ---------- sign-in, account, users ---------- */
+function renderAuth(setup){
+  document.getElementById('side').innerHTML='';
+  document.getElementById('main').innerHTML=`<div class="card" style="max-width:380px;margin:8vh auto">
+    <div class="brand" style="margin-bottom:6px"><i></i>AppForge</div>
+    <p class="muted">${setup?'Welcome! Create the first admin account to get started.':'Sign in to continue.'}</p>
+    <form onsubmit="authSubmit(event,${setup})">
+      ${setup?'<label class="f"><span>Your name</span><input name="name" required autocomplete="name"></label>':''}
+      <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="username"></label>
+      <label class="f"><span>Password</span><input name="password" type="password" required minlength="${setup?8:1}" autocomplete="${setup?'new-password':'current-password'}"></label>
+      <button class="primary" style="width:100%">${setup?'Create admin account':'Sign in'}</button>
+      ${setup?'':'<p class="muted"><a href="#" onclick="renderForgot(false);return false">Forgot password?</a></p>'}
+      <p class="req" id="authErr"></p></form></div>`;
+}
+async function authSubmit(e,setup){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  try{ME=await call('POST',setup?'api/setup':'api/login',d);V={appId:null,sec:'home',id:null,sel:null,sort:null,q:''};await load()}
+  catch(err){document.getElementById('authErr').textContent=err.message}}
+async function logout(){await chain;try{await call('POST','api/logout')}catch(e){}ME=null;S={apps:[]};INBOX=null;PEOPLE=null;PENDING_N=0;USERS=null;for(const k in synced)delete synced[k];renderAuth(false)}
+function renderAccount(){
+  return `<div class="top"><h1>My account</h1></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+  <div class="card"><b>${esc(ME.name)}</b><div class="muted">${esc(ME.email)} · ${ME.role}</div></div>
+  <div class="card"><b>Change password</b><form onsubmit="changePw(event)" style="margin-top:10px">
+    <label class="f"><span>Current password</span><input type="password" name="current" required autocomplete="current-password"></label>
+    <label class="f"><span>New password</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="primary">Update password</button></form></div>
+  <div class="card"><b>API key</b><p class="muted">Use with <code>Authorization: Bearer &lt;key&gt;</code> to call the REST API as yourself. It's shown only once.</p>
+    <div id="keyOut"></div><div class="row"><button onclick="newKey()">${ME.hasApiKey?'Replace key':'Generate key'}</button>${ME.hasApiKey?'<button class="danger" onclick="revokeKey()">Revoke</button>':''}</div></div></div>`}
+async function changePw(e){e.preventDefault();try{await call('POST','api/me/password',Object.fromEntries(new FormData(e.target)));e.target.reset();toast('Password updated. Other devices were signed out.')}catch(err){toast(err.message)}}
+async function newKey(){if(ME.hasApiKey&&!confirm('Replace your API key? The old key stops working.'))return;try{const {apiKey}=await call('POST','api/me/apikey');ME.hasApiKey=true;render();
+  document.getElementById('keyOut').innerHTML=`<p><code style="word-break:break-all">${esc(apiKey)}</code></p><p class="muted">Copy it now – it won't be shown again.</p>`}catch(err){toast(err.message)}}
+async function revokeKey(){if(!confirm('Revoke your API key?'))return;try{await call('DELETE','api/me/apikey');ME.hasApiKey=false;render();toast('API key revoked')}catch(err){toast(err.message)}}
+
+let USERS=null;
+async function loadUsers(){try{USERS=await call('GET','api/users');render()}catch(e){toast(e.message)}}
+function renderUsers(){
+  if(!USERS){loadUsers();return '<div class="muted">Loading users…</div>'}
+  return `<div class="top"><h1>Users & roles</h1><button class="primary" onclick="userModal()">+ Add user</button></div>
+  <div class="card tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>App access</th><th></th></tr></thead><tbody>
+  ${USERS.map(u=>`<tr><td>${esc(u.name)}${u.id===ME.id?' <span class="muted">(you)</span>':''}</td><td>${esc(u.email)}</td><td>${u.role}</td>
+    <td>${u.role==='user'||u.role==='portal'?(u.role==='portal'?'Portal: ':'')+(u.apps.map(id=>esc(S.apps.find(a=>a.id===id)?.name||'')).filter(Boolean).join(', ')||'<span class="muted">none</span>'):'<span class="muted">all apps</span>'}</td>
+    <td style="white-space:nowrap"><button class="sm" onclick="userModal('${u.id}')">Edit</button> ${u.id!==ME.id?`<button class="sm danger" onclick="delUser('${u.id}')">Delete</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="card" style="margin-top:14px"><b>Roles</b><ul class="muted" style="margin:6px 0 0;padding-left:18px">
+    <li><b>Admin</b> – everything, including managing users.</li>
+    <li><b>Developer</b> – builds and deletes apps: forms, reports, workflows, pages, and all data.</li>
+    <li><b>User</b> – only apps shared with them. Can view, add and edit records, and delete records they created. Cannot change app design.</li>
+    <li><b>Portal</b> – an external customer. Can only sign in to the customer portal of the apps ticked, and only sees their own records there.</li></ul></div>`}
+function userModal(id){const u=USERS.find(x=>x.id===id)||{name:'',email:'',role:'user',apps:[]};
+  modal(`<h3>${id?'Edit':'Add'} user</h3><form onsubmit="saveUser(event,${id?`'${id}'`:null})">
+  <label class="f"><span>Name</span><input name="name" required value="${esc(u.name)}"></label>
+  <label class="f"><span>Email</span><input name="email" type="email" required value="${esc(u.email)}"></label>
+  <label class="f"><span>${id?'New password (leave blank to keep)':'Password'}</span><input name="password" type="password" minlength="8" ${id?'':'required'} autocomplete="new-password"></label>
+  <label class="f"><span>Role</span><select name="role">${['admin','developer','user','portal'].map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></label>
+  <div class="f"><span style="font-weight:600">App access (User role) / portal access (Portal role)</span>
+    ${S.apps.map(a=>`<label class="row"><input type="checkbox" name="apps" value="${a.id}" ${u.apps.includes(a.id)?'checked':''}> ${esc(a.name)}</label>`).join('')||'<div class="muted">No apps yet.</div>'}</div>
+  <div class="row"><button class="primary">Save</button><button type="button" onclick="closeModal()">Cancel</button></div></form>`)}
+async function saveUser(e,id){e.preventDefault();const fd=new FormData(e.target);
+  const d={name:fd.get('name'),email:fd.get('email'),role:fd.get('role'),apps:fd.getAll('apps')};if(fd.get('password'))d.password=fd.get('password');
+  try{await call(id?'PATCH':'POST','api/users'+(id?'/'+id:''),d);closeModal();toast(id?'User updated':'User added');if(id===ME.id)ME=await call('GET','api/me');USERS=null;render()}catch(err){toast(err.message)}}
+async function delUser(id){const u=USERS.find(x=>x.id===id);if(!confirm(`Delete ${u.name}? They lose access immediately.`))return;
+  try{await call('DELETE','api/users/'+id);USERS=null;render();toast('User deleted')}catch(err){toast(err.message)}}
+function newApp(){const n=prompt('App name');if(!n)return;const a={id:uid(),name:n,forms:[],records:{},reports:[],workflows:[],pages:[],approvals:[]};S.apps.push(a);save();openApp(a.id)}
+function addSample(){const a=sampleApp();S.apps.push(a);save();openApp(a.id)}
+function openApp(id){const a=S.apps.find(x=>x.id===id);
+  if(a.pages[0])return go({appId:id,sec:'page',id:a.pages[0].id});
+  go(canBuild()||!a.forms[0]?{appId:id,sec:'forms',id:null}:{appId:id,sec:'entry',id:a.forms[0].id})}
+function delApp(id){if(!confirm('Delete this app and all its data?'))return;S.apps=S.apps.filter(a=>a.id!==id);save();render()}
+function importApp(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{
+  let a;try{a=JSON.parse(await i.files[0].text());if(!a.forms)throw 0}catch(e){return toast('Not a valid app file')}
+  freshRecordIds(a);a.id=uid();S.apps.push(a);save();openApp(a.id);toast('App imported')};i.click()}
+// Record ids are unique across the whole server, so an imported copy gets new ones (otherwise importing an
+// app next to its original would clash). Lookups and any settings that point at records are re-pointed.
+function freshRecordIds(a){
+  const map=new Map();a.records=a.records||{};
+  for(const list of Object.values(a.records))for(const r of list){const n=uid();map.set(r.id,n);r.id=n;delete r.approval;if(ME)r.createdBy=ME.id}
+  const remap=o=>{if(Array.isArray(o))return o.map(remap);if(o&&typeof o==='object'){for(const k of Object.keys(o))o[k]=remap(o[k]);return o}return typeof o==='string'&&map.has(o)?map.get(o):o};
+  for(const list of Object.values(a.records))for(const r of list)r.data=remap(r.data);   // lookup values
+  for(const k of ['workflows','approvals','reports','pages'])if(a[k])remap(a[k]);      // e.g. "Priority = High" conditions
+}
+
+/* ---------- AI app generator ---------- */
+// GEN: {prompt, spec, app, notes, busy, error, change}. The server calls Claude and returns a preview;
+// nothing is saved until "Create app".
+let GEN=null;
+const GEN_EXAMPLES=['A gym that tracks members, membership plans and daily check-ins, with monthly revenue',
+  'IT help desk: employees raise tickets with priority and category, agents work them on a board, track time spent',
+  'Event planner for a wedding business: clients, events, vendors and payments, with an outstanding balance per event'];
+function genModal(){GEN={prompt:'',spec:null,app:null,notes:[],busy:false,error:'',change:'',models:null,model:''};genDraw();loadGenModels()}
+// Installed Ollama models for the picker; the last choice is remembered in this browser.
+async function loadGenModels(){try{const r=await call('GET','api/generate/models');if(!GEN)return;GEN.models=r;
+  let saved='';try{saved=localStorage.getItem('appforge.genModel')||''}catch(e){}
+  GEN.model=r.models.some(m=>m.name===saved)?saved:r.models.some(m=>m.name===r.default)?r.default:(r.models[0]?.name||'');
+  if(!GEN.app&&!GEN.busy)genDraw()}catch(e){}}
+function genPick(v){GEN.model=v;try{localStorage.setItem('appforge.genModel',v)}catch(e){}}
+function genModelPicker(){const M=GEN.models;if(!M||M.provider==='anthropic')return '';
+  if(!M.running)return '<p class="req">Ollama isn’t running. Start the Ollama app (or run <code>ollama serve</code>), then reopen this dialog.</p>';
+  if(!M.models.length)return '<p class="req">Ollama has no models installed. Run <code>ollama pull gemma3:4b</code>, then reopen this dialog.</p>';
+  const small=M.models[0].name;
+  return `<label class="f" style="margin-top:10px"><span>Model <span class="muted" style="font-weight:normal">(runs on this computer – smaller is faster, larger designs better apps)</span></span>
+    <select onchange="genPick(this.value)">${M.models.map(m=>`<option value="${esc(m.name)}" ${m.name===GEN.model?'selected':''}>${esc(m.name)} – ${m.sizeGB} GB${m.params?', '+esc(m.params):''}${m.name===small&&M.models.length>1?' (fastest)':''}</option>`).join('')}</select></label>`}
+function genDraw(){const G=GEN;
+  if(G.busy)return modal(`<h3>✨ ${G.spec?'Updating':'Designing'} your app…</h3>${G.model?`<p class="muted" style="margin:0">Using ${esc(G.model)}</p>`:''}<p class="muted">The AI model is working out the forms, fields, reports, workflows and sample data. A local model (Ollama) can take a few minutes on a laptop – keep this open.</p><div class="bar" style="width:40%;animation:pulse 1.2s infinite alternate"></div>
+    <style>@keyframes pulse{from{opacity:.3}to{opacity:1}}</style>`);
+  if(!G.app)return modal(`<h3>✨ Generate an app with AI</h3>
+    <p class="muted">Describe what you need in plain language. You'll see a preview before anything is created.</p>
+    <textarea id="genP" style="min-height:120px" maxlength="4000" placeholder="e.g. Track job applications: companies, roles, interview stages and offers…" oninput="GEN.prompt=this.value">${esc(G.prompt)}</textarea>
+    <div class="muted" style="margin:8px 0 4px">Try an example:</div>
+    ${GEN_EXAMPLES.map((e,i)=>`<button class="sm" style="margin:0 6px 6px 0;text-align:left" onclick="GEN.prompt=GEN_EXAMPLES[${i}];genDraw()">${esc(e)}</button>`).join('')}
+    ${genModelPicker()}
+    ${G.error?`<p class="req">${esc(G.error)}</p>`:''}
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="genRun(false)">Generate</button><button onclick="closeModal()">Cancel</button></div>`);
+  const A=G.app,fname=id=>A.forms.find(f=>f.id===id)?.name||'';
+  const nrec=Object.values(A.records).reduce((n,l)=>n+l.length,0);
+  modal(`<h3>✨ ${esc(A.name)}</h3><p class="muted">${esc(G.spec.summary)}</p>
+    <b>Forms</b>${A.forms.map(f=>`<div class="card" style="margin:6px 0;padding:10px"><b>${esc(f.name)}</b> <span class="muted">· ${(A.records[f.id]||[]).length} sample records</span>
+      <div style="margin-top:4px">${f.fields.map(x=>`<span style="display:inline-block;margin:2px 8px 2px 0">${esc(x.label)}${x.required?'<span class="req">*</span>':''} <span class="muted">${TYPES[x.type]}${x.type==='lookup'?' → '+esc(fname(x.lookupForm)):x.type==='formula'?' = '+esc(x.formula):x.options?' ('+x.options.map(esc).join(', ')+')':''}</span></span>`).join('')}</div></div>`).join('')}
+    <p><b>Reports:</b> ${A.reports.map(r=>`${esc(r.name)} <span class="muted">(${r.type})</span>`).join(' · ')}</p>
+    ${A.workflows.length?`<p><b>Workflows:</b></p><ul style="margin-top:-8px">${A.workflows.map(w=>`<li>${esc(w.name)} <span class="muted">– on ${esc(fname(w.formId))} ${EVENTS[w.event]}${w.cond?` when ${esc(w.cond.field)} ${esc(w.cond.op)} ${esc(w.cond.value)}`:''}: ${w.actions.map(a=>a.type==='set'?`set ${esc(a.field)} = ${esc(a.value)}`:`show “${esc(a.message)}”`).join(', ')}</span></li>`).join('')}</ul>`:''}
+    ${A.pages[0]?`<p><b>Dashboard:</b> ${A.pages[0].widgets.map(w=>w.type==='kpi'?esc(w.label):esc(A.reports.find(r=>r.id===w.reportId)?.name||'')).join(' · ')}</p>`:''}
+    ${G.notes.length?`<p class="muted">Adjusted: ${G.notes.map(esc).join('; ')}</p>`:''}
+    ${G.stats?`<p class="muted">Generated by ${esc(G.stats.model)}${G.stats.seconds?` in ${G.stats.seconds}s`:''}${G.stats.provider==='ollama'?' on this computer':''}.</p>`:''}
+    <label class="f" style="margin-top:12px"><span>Want changes?</span><textarea id="genC" style="min-height:60px" maxlength="4000" placeholder="e.g. Add a Trainers form and let members book sessions with a trainer" oninput="GEN.change=this.value">${esc(G.change)}</textarea></label>
+    ${G.error?`<p class="req">${esc(G.error)}</p>`:''}
+    <div class="row"><button class="primary" onclick="genCreate()">Create app (${A.forms.length} forms, ${nrec} sample records)</button>
+      <button onclick="genRun(true)">Update with changes</button><button onclick="GEN.app=null;GEN.spec=null;genDraw()">Start over</button><button onclick="closeModal()">Cancel</button></div>`)}
+async function genRun(refine){const G=GEN;const text=(refine?G.change:G.prompt).trim();
+  if(text.length<10){G.error=refine?'Describe the change in a sentence.':'Describe the app in a sentence or more.';return genDraw()}
+  G.error='';G.busy=true;genDraw();
+  try{const r=await call('POST','api/generate',refine?{prompt:text,previous:{prompt:G.prompt,spec:G.spec},model:G.model||undefined}:{prompt:text,model:G.model||undefined});
+    if(refine)G.prompt=G.prompt+'\n\nChange: '+text;G.spec=r.spec;G.app=r.app;G.notes=r.notes;G.stats=r.stats;G.change=''}
+  catch(e){G.error=e.message}
+  G.busy=false;if(GEN===G&&ME)genDraw()}
+function genCreate(){const a={...GEN.app,id:uid()};
+  for(const list of Object.values(a.records))for(const r of list)r.createdBy=ME&&ME.id;
+  S.apps.push(a);save();closeModal();GEN=null;openApp(a.id);toast('App created – everything is editable in the builder')}
+
+/* ---------- form builder ---------- */
+function newForm(){const a=app();const n=prompt('Form name');if(!n)return;const f={id:uid(),name:n,fields:[]};a.forms.push(f);a.records[f.id]=[];
+  a.reports.push({id:uid(),name:'All '+n,formId:f.id,type:'table'});save();go({sec:'forms',id:f.id,sel:null})}
+function renderBuilder(){
+  const a=app();if(!a.forms.length)return `<div class="top"><h1>Form builder</h1><button class="primary" onclick="newForm()">+ New form</button></div><div class="card muted">No forms yet.</div>`;
+  const f=form(a,V.id)||a.forms[0];V.id=f.id;
+  const sel=f.fields.find(x=>x.id===V.sel);
+  return `<div class="top"><h1>Form builder</h1>
+    <select style="width:auto" onchange="go({id:this.value,sel:null})">${a.forms.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <button onclick="renameForm()">Rename</button><button class="danger" onclick="delForm()">Delete form</button>
+    <button class="primary" onclick="go({sec:'entry'})">Preview</button></div>
+  <div class="builder">
+    <div class="card palette"><div class="muted" style="margin-bottom:8px">Drag or click to add</div>
+      ${Object.entries(TYPES).map(([k,v])=>`<button draggable="true" ondragstart="event.dataTransfer.setData('t','${k}')" onclick="addField('${k}')">${v}</button>`).join('')}</div>
+    <div class="card canvas" id="canvas" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="dropField(event)">
+      <b>${esc(f.name)}</b><div class="muted" style="margin-bottom:10px">${f.fields.length} fields</div>
+      ${f.fields.map((x,i)=>`<div class="fld ${x.id===V.sel?'sel':''}" draggable="true" ondragstart="event.dataTransfer.setData('m','${i}')" onclick="go({sel:'${x.id}'})">
+        <span class="tag">${TYPES[x.type]} · <code>${esc(x.name)}</code></span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</div>`).join('')||'<div class="muted">Drop fields here</div>'}
+    </div>
+    <div class="card">${sel?propsPanel(a,f,sel):'<div class="muted">Select a field to edit its properties.</div>'}</div>
+  </div>`;
+}
+function addField(t,at){const a=app(),f=form(a,V.id);const label=TYPES[t];let name=ident(label),n=1;while(f.fields.some(x=>x.name===name))name=ident(label)+'_'+(++n);
+  const x={id:uid(),type:t,label,name,required:false};if(['dropdown','radio','multiselect'].includes(t))x.options=['Option 1','Option 2'];
+  if(t==='lookup')x.lookupForm=a.forms.find(o=>o.id!==f.id)?.id||f.id;if(t==='formula')x.formula='';if(t==='rating')x.max=5;
+  at==null?f.fields.push(x):f.fields.splice(at,0,x);save();go({sel:x.id})}
+function dropField(e){e.preventDefault();const f=form(app(),V.id);const t=e.dataTransfer.getData('t'),m=e.dataTransfer.getData('m');
+  const els=[...document.querySelectorAll('#canvas .fld')];let at=els.findIndex(el=>e.clientY<el.getBoundingClientRect().top+el.offsetHeight/2);if(at<0)at=f.fields.length;
+  if(t)return addField(t,at);if(m!==''){const i=+m;const [x]=f.fields.splice(i,1);f.fields.splice(at>i?at-1:at,0,x);save();render()}}
+function propsPanel(a,f,x){
+  const set=(k)=>`onchange="setProp('${k}',this.type==='checkbox'?this.checked:this.value)"`;
+  let h=`<b>${TYPES[x.type]} field</b>
+  <label class="f"><span>Label</span><input value="${esc(x.label)}" ${set('label')}></label>
+  <label class="f"><span>Field link name</span><input value="${esc(x.name)}" ${set('name')}><small class="muted">Used in formulas & scripts</small></label>`;
+  if(x.type!=='formula')h+=`<label class="row f"><input type="checkbox" ${x.required?'checked':''} ${set('required')}> Mandatory</label>
+  <label class="f"><span>Default value</span><input value="${esc(x.default||'')}" ${set('default')}></label>`;
+  if(x.options)h+=`<label class="f"><span>Choices (one per line)</span><textarea ${set('options')}>${esc(x.options.join('\n'))}</textarea></label>`;
+  if(x.type==='lookup')h+=`<label class="f"><span>Look up records from</span><select ${set('lookupForm')}>${a.forms.map(o=>`<option value="${o.id}" ${o.id===x.lookupForm?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>`;
+  if(x.type==='formula')h+=`<label class="f"><span>Expression</span><input value="${esc(x.formula)}" placeholder="Qty * Unit_price" ${set('formula')}>
+    <small class="muted">JavaScript expression over field link names: ${f.fields.filter(o=>o!==x).map(o=>`<code>${esc(o.name)}</code>`).join(' ')}</small></label>`;
+  if(x.type==='rating')h+=`<label class="f"><span>Max stars</span><input type="number" value="${x.max||5}" ${set('max')}></label>`;
+  h+=`<div class="row"><button onclick="moveField(-1)">↑</button><button onclick="moveField(1)">↓</button><button onclick="dupField()">Duplicate</button><button class="danger" onclick="delField()">Delete</button></div>`;
+  return h;
+}
+function curField(){const f=form(app(),V.id);return [f,f.fields.find(x=>x.id===V.sel)]}
+function setProp(k,v){const [f,x]=curField();if(k==='options')v=v.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(k==='name'){v=ident(v);if(v===x.name)return render();if(f.fields.some(o=>o!==x&&o.name===v)){toast('Name already used');return render()}
+    renameDataKey(f,x.name,v);if(renameFieldRefs(app(),f,x.name,v))toast('Renamed – formulas, reports, workflows and other settings that used this field were updated')}
+  if(k==='max')v=+v||5;x[k]=v;save();render()}
+// A field's link name is how everything else refers to it. When it changes, update every reference in the
+// app: formulas, reports, workflows (conditions, actions, email recipients and {{placeholders}}, scripts'
+// record.X, create-record mappings), schedules, approvals, dashboard widgets and portal settings.
+// Returns true if anything referred to the field.
+function renameFieldRefs(a,f,from,to){
+  const parts=()=>JSON.stringify([f.fields,a.reports,a.workflows,a.approvals,a.pages,a.portal]),before=parts();
+  const word=new RegExp(`(?<![\\w.$])${from}(?![\\w])`,'g'),dollar=new RegExp(`\\$${from}(?![\\w])`,'g');
+  const swap=n=>n===from?to:n,tpl=s=>s==null?s:String(s).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,k)=>k===from?`{{${to}}}`:m);
+  const conds=c=>{const x=condsOf(c);if(x)x.rules.forEach(r=>r.field=swap(r.field));return x};
+  const acts=(list,own)=>(list||[]).forEach(ac=>{
+    if(own){
+      if(ac.type==='set')ac.field=swap(ac.field);
+      if(ac.type==='email'){ac.to=ac.to==null?ac.to:String(ac.to).replace(dollar,()=>'$'+to);ac.subject=tpl(ac.subject);ac.body=tpl(ac.body)}
+      if(ac.type==='script'&&ac.code)ac.code=ac.code.replace(new RegExp(`\\brecord\\.${from}\\b`,'g'),'record.'+to);
+      if(ac.type==='create'&&ac.map)ac.map=ac.map.replace(dollar,()=>'$'+to);                       // values taken from this record
+    }
+    if(ac.type==='create'&&ac.formId===f.id&&ac.map)                                                   // fields set on this form
+      ac.map=ac.map.split('\n').map(l=>{const i=l.indexOf('=');return i>0&&l.slice(0,i).trim()===from?`${to} = ${l.slice(i+1).trim()}`:l}).join('\n');
+  });
+  for(const x of f.fields)if(x.type==='formula'&&x.formula)x.formula=x.formula.replace(word,to);
+  for(const r of a.reports||[])if(r.formId===f.id){r.groupBy=swap(r.groupBy);r.aggField=swap(r.aggField);
+    if(r.columns)r.columns=r.columns.map(swap);const c=conds(r.filters||r.filter);if(c){r.filters=c;delete r.filter}}
+  for(const w of a.workflows||[]){const own=w.formId===f.id;
+    if(own){if(w.cond)w.cond.field=swap(w.cond.field);if(w.schedule)w.schedule.field=swap(w.schedule.field)}acts(w.actions,own)}
+  for(const p of a.approvals||[]){const own=p.formId===f.id;if(own&&p.cond)p.cond.field=swap(p.cond.field);acts(p.onApprove,own);acts(p.onReject,own)}
+  for(const pg of a.pages||[])for(const w of pg.widgets||[])if(w.type==='kpi'&&w.formId===f.id){w.aggField=swap(w.aggField);if(w.filters)w.filters=conds(w.filters);if(w.compare)w.compare.dateField=swap(w.compare.dateField)}
+  for(const pf of a.portal?.forms||[])if(pf.formId===f.id){pf.owner=swap(pf.owner);if(pf.fields)pf.fields=pf.fields.map(swap);if(pf.readonly)pf.readonly=pf.readonly.map(swap)}
+  return parts()!==before;
+}
+function renameDataKey(f,from,to){const a=app();(a.records[f.id]||[]).forEach(r=>{if(from in r.data){r.data[to]=r.data[from];delete r.data[from]}})}
+function moveField(d){const [f,x]=curField();const i=f.fields.indexOf(x),j=i+d;if(j<0||j>=f.fields.length)return;[f.fields[i],f.fields[j]]=[f.fields[j],f.fields[i]];save();render()}
+function dupField(){const [f,x]=curField();const y={...x,id:uid(),name:x.name+'_copy',label:x.label+' copy'};f.fields.splice(f.fields.indexOf(x)+1,0,y);save();go({sel:y.id})}
+function delField(){const [f,x]=curField();f.fields=f.fields.filter(o=>o!==x);save();go({sel:null})}
+function renameForm(){const f=form(app(),V.id);const n=prompt('Form name',f.name);if(n){f.name=n;save();render()}}
+function delForm(){const a=app(),f=form(a,V.id);if(!confirm('Delete form "'+f.name+'" and its records?'))return;
+  a.forms=a.forms.filter(x=>x!==f);delete a.records[f.id];a.reports=a.reports.filter(r=>r.formId!==f.id);a.workflows=a.workflows.filter(w=>w.formId!==f.id);
+  a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.formId!==f.id&&(!w.reportId||a.reports.some(r=>r.id===w.reportId))));save();go({id:null,sel:null})}
+
+/* ---------- record helpers ---------- */
+function recTitle(a,formId,id){const f=form(a,formId);const r=(a.records[formId]||[]).find(r=>r.id===id);if(!f||!r)return '';const k=f.fields.find(x=>x.type!=='lookup')?.name;return String(r.data[k]??id)}
+function display(a,x,v){
+  if(v==null||v==='')return '';
+  if(x.type==='lookup')return esc(recTitle(a,x.lookupForm,v));
+  if(x.type==='checkbox')return v?'✓':'';
+  if(x.type==='multiselect')return esc([].concat(v).join(', '));
+  if(x.type==='currency')return '₹'+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(x.type==='rating')return '★'.repeat(+v)+'<span class="muted">'+'★'.repeat(Math.max(0,(x.max||5)-v))+'</span>';
+  if(x.type==='url')return SAFE_URL.test(String(v).trim())?`<a href="${esc(String(v).trim())}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:esc(v); // never a clickable javascript: link
+  return esc(v);
+}
+function evalFormulas(f,data){
+  const names=f.fields.map(x=>x.name);
+  f.fields.filter(x=>x.type==='formula'&&x.formula).forEach(x=>{
+    try{const vals=names.map(n=>{const v=data[n];return v!==''&&v!=null&&!isNaN(v)&&typeof v!=='boolean'?Number(v):v});
+      data[x.name]=new Function(...names,'return ('+x.formula+')')(...vals)}catch(e){data[x.name]='#ERR'}});
+}
+function check(c,data){if(!c||!c.field)return true;const v=data[c.field],w=c.value;const n=Number(v),m=Number(w);
+  switch(c.op){case '=':return String(v)==w;case '!=':return String(v)!=w;case '>':return n>m;case '<':return n<m;case '>=':return n>=m;case '<=':return n<=m;
+  case 'contains':return String(v??'').toLowerCase().includes(String(w).toLowerCase());case 'empty':return v==null||v==='';case 'not empty':return !(v==null||v==='')}return true}
+function runWorkflows(a,f,rec,event){
+  const msgs=[];
+  a.workflows.filter(w=>w.formId===f.id&&w.enabled!==false&&(w.event==='both'||w.event===event)&&check(w.cond,rec.data)).forEach(w=>{
+    w.actions.forEach(ac=>{
+      try{
+        if(ac.type==='set'){const fx=f.fields.find(x=>x.name===ac.field);let v=ac.value;if(fx?.type==='checkbox')v=v==='true';else if(['number','decimal','currency'].includes(fx?.type))v=Number(v);rec.data[ac.field]=v}
+        if(ac.type==='alert')msgs.push(ac.message);
+        if(ac.type==='script'){const out=new Function('record','alert','records',ac.code)(rec.data,m=>msgs.push(String(m)),id=>(a.records[id]||a.records[a.forms.find(o=>o.name===id)?.id]||[]).map(r=>r.data));}
+        if(ac.type==='create'){const t=form(a,ac.formId);if(t){const d={};(ac.map||'').split('\n').forEach(l=>{const [k,src]=l.split('=').map(s=>s&&s.trim());if(k)d[k]=src?.startsWith('$')?rec.data[src.slice(1)]:src});
+          evalFormulas(t,d);(a.records[t.id]=a.records[t.id]||[]).push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d})}}
+      }catch(e){msgs.push('Workflow "'+w.name+'" error: '+e.message)}
+    });
+  });
+  evalFormulas(f,rec.data);
+  return msgs;
+}
+
+/* ---------- data entry ---------- */
+function inputFor(a,x,v){
+  const n=`name="${esc(x.name)}"`;
+  switch(x.type){
+    case 'textarea':return `<textarea ${n}>${esc(v)}</textarea>`;
+    case 'number':return `<input type="number" step="1" ${n} value="${esc(v)}">`;
+    case 'decimal':case 'currency':return `<input type="number" step="0.01" ${n} value="${esc(v)}">`;
+    case 'email':return `<input type="email" ${n} value="${esc(v)}">`;
+    case 'phone':return `<input type="tel" ${n} value="${esc(v)}">`;
+    case 'url':return `<input type="url" ${n} value="${esc(v)}">`;
+    case 'date':return `<input type="date" ${n} value="${esc(v)}">`;
+    case 'datetime':return `<input type="datetime-local" ${n} value="${esc(v)}">`;
+    case 'checkbox':return `<input type="checkbox" ${n} ${v===true||v==='true'?'checked':''}>`;
+    case 'dropdown':return `<select ${n}><option value="">-Select-</option>${x.options.map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'radio':return x.options.map(o=>`<label class="row"><input type="radio" ${n} value="${esc(o)}" ${o==v?'checked':''}> ${esc(o)}</label>`).join('');
+    case 'multiselect':return `<select multiple ${n}>${x.options.map(o=>`<option ${[].concat(v||[]).includes(o)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'lookup':return `<select ${n}><option value="">-Select-</option>${(a.records[x.lookupForm]||[]).map(r=>`<option value="${r.id}" ${r.id==v?'selected':''}>${esc(recTitle(a,x.lookupForm,r.id))}</option>`).join('')}</select>`;
+    case 'rating':return `<select ${n}>${Array.from({length:(x.max||5)+1},(_,i)=>`<option value="${i}" ${i==v?'selected':''}>${i?'★'.repeat(i):'–'}</option>`).join('')}</select>`;
+    case 'formula':return `<input disabled value="${esc(v)}" placeholder="Calculated on save">`;
+    default:return `<input ${n} value="${esc(v)}">`;
+  }
+}
+function formHTML(a,f,data,editId){
+  return `<form id="entry" onsubmit="submitEntry(event,'${f.id}',${editId?`'${editId}'`:null})">
+    ${f.fields.map(x=>`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${inputFor(a,x,data[x.name]??(editId?'':x.default??''))}</label>`).join('')}
+    <div class="row"><button class="primary">${editId?'Update':'Submit'}</button><button type="reset">Reset</button></div></form>`;
+}
+function readForm(f,el){const d={};f.fields.forEach(x=>{if(x.type==='formula')return;const els=el.querySelectorAll(`[name="${CSS.escape(x.name)}"]`);
+  if(x.type==='checkbox')d[x.name]=els[0].checked;else if(x.type==='radio')d[x.name]=[...els].find(e=>e.checked)?.value||'';
+  else if(x.type==='multiselect')d[x.name]=[...els[0].selectedOptions].map(o=>o.value);
+  else if(['number','decimal','currency','rating'].includes(x.type))d[x.name]=els[0].value===''?'':Number(els[0].value);else d[x.name]=els[0].value.trim()});return d}
+function validate(f,d){for(const x of f.fields){const v=d[x.name];
+  if(x.required&&(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false&&x.type!=='checkbox'))return x.label+' is mandatory';
+  if(x.type==='email'&&v&&!/^\S+@\S+\.\S+$/.test(v))return 'Enter a valid email for '+x.label;
+  if(x.type==='url'&&v&&!SAFE_URL.test(String(v).trim()))return x.label+' must be a web address starting with http:// or https://'}return null}
+const SAFE_URL=/^(https?:\/\/|mailto:)/i; // same rule as the server
+function submitEntry(e,formId,editId){
+  e.preventDefault();const a=app(),f=form(a,formId);const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
+  const list=a.records[f.id]=a.records[f.id]||[];let rec;
+  if(editId){rec=list.find(r=>r.id===editId);Object.assign(rec.data,d);rec.updatedAt=Date.now()}else{rec={id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d};list.push(rec)}
+  evalFormulas(f,rec.data);const msgs=API?[]:runWorkflows(a,f,rec,editId?'edit':'create');save();closeModal(); // with the server, workflow messages arrive with the save result
+  toast(msgs.length?msgs.join(' · '):(editId?'Record updated':'Record added'));if(!editId)e.target.reset();render();
+}
+function renderEntry(){const a=app(),f=form(a,V.id);
+  return `<div class="top"><h1>${esc(f.name)}</h1>${canBuild()?`<button onclick="go({sec:'forms'})">Edit form</button>`:''}
+    <button onclick="go({sec:'report',id:'${a.reports.find(r=>r.formId===f.id)?.id||''}'})">View records</button></div>
+    <div class="card" style="max-width:640px">${f.fields.length?formHTML(a,f,{}):'<div class="muted">This form has no fields yet.</div>'}</div>`}
+
+/* ---------- filters (shared by reports, quick filters and KPI widgets) ---------- */
+// A filter set is {match:'all'|'any', rules:[{field, op, value, value2}]}. Reports saved before this
+// stored a single {field, op, value}; condsOf() upgrades that on the fly.
+const condsOf=c=>!c?null:c.rules?c:(c.field?{match:'all',rules:[{...c}]}:null);
+const NUMF=['number','decimal','currency','rating','formula'];
+const ftype=x=>!x?'text':NUMF.includes(x.type)?'number':x.type==='date'||x.type==='datetime'?'date':['dropdown','radio','lookup'].includes(x.type)?'choice':x.type==='checkbox'?'bool':x.type==='multiselect'?'multi':'text';
+const OPS_BY={
+  text:[['contains','contains'],['not contains','doesn’t contain'],['=','is'],['!=','is not'],['starts','starts with'],['empty','is empty'],['not empty','is not empty']],
+  number:[['=','='],['!=','≠'],['>','>'],['>=','≥'],['<','<'],['<=','≤'],['between','is between'],['empty','is empty'],['not empty','is not empty']],
+  date:[['today','is today'],['this week','is this week'],['this month','is this month'],['last month','is last month'],['this year','is this year'],['last n','is in the last … days'],['next n','is in the next … days'],['=','is on'],['before','is before'],['after','is after'],['between','is between'],['empty','is empty'],['not empty','is not empty']],
+  choice:[['in','is any of'],['not in','is none of'],['empty','is empty'],['not empty','is not empty']],
+  bool:[['true','is ticked'],['false','is not ticked']],
+  multi:[['has','includes'],['empty','is empty'],['not empty','is not empty']],
+};
+const DAY=864e5;
+const dayStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);return +d};
+const dateMs=v=>{if(v==null||v==='')return NaN;const s=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const [y,m,d]=s.split('-').map(Number);return +new Date(y,m-1,d)}return Date.parse(s)};
+// [start, end) in ms for a date operator, in this browser's time zone. Weeks start on Monday.
+function dateRange(op,v,v2,now=Date.now()){
+  const t0=dayStart(now),d=new Date(t0),mon=t0-((d.getDay()+6)%7)*DAY,first=(y,m)=>+new Date(y,m,1),Y=d.getFullYear(),M=d.getMonth();
+  switch(op){
+    case 'today':return [t0,t0+DAY];
+    case 'this week':return [mon,mon+7*DAY];
+    case 'this month':return [first(Y,M),first(Y,M+1)];
+    case 'last month':return [first(Y,M-1),first(Y,M)];
+    case 'this year':return [first(Y,0),first(Y+1,0)];
+    case 'last n':{const n=Math.max(1,+v||7);return [t0-(n-1)*DAY,t0+DAY]}
+    case 'next n':{const n=Math.max(1,+v||7);return [t0,t0+(n+1)*DAY]}
+    case '=':{const s=dateMs(v);return [s,s+DAY]}
+    case 'before':return [-Infinity,dateMs(v)];
+    case 'after':return [dateMs(v)+DAY,Infinity];
+    case 'between':return [dateMs(v),dateMs(v2)+DAY];
+  }
+  return [-Infinity,Infinity];
+}
+// The same period one step back (for "vs last month" on KPIs).
+function periodRange(period,back=0,now=Date.now()){
+  const d=new Date(dayStart(now));
+  if(period==='day')return [dayStart(now)-back*DAY,dayStart(now)-(back-1)*DAY];
+  if(period==='week'){const mon=dayStart(now)-((d.getDay()+6)%7)*DAY-back*7*DAY;return [mon,mon+7*DAY]}
+  if(period==='year')return [+new Date(d.getFullYear()-back,0,1),+new Date(d.getFullYear()-back+1,0,1)];
+  return [+new Date(d.getFullYear(),d.getMonth()-back,1),+new Date(d.getFullYear(),d.getMonth()-back+1,1)];
+}
+function ruleOk(a,f,r,data){
+  const x=f.fields.find(y=>y.name===r.field);if(!x)return true;
+  const v=data[x.name],t=ftype(x),empty=v==null||v===''||(Array.isArray(v)&&!v.length);let op=r.op;
+  if(op==='empty')return empty;if(op==='not empty')return !empty;
+  if(t==='choice'&&(op==='='||op==='!='))op=op==='='?'in':'not in';                  // older single-value filters
+  if(t==='date'&&['>','<','>=','<='].includes(op))op=op[0]==='>'?'after':'before';
+  switch(t){
+    case 'number':{if(empty)return false;const n=Number(v),m=Number(r.value),m2=Number(r.value2);
+      return op==='='?n===m:op==='!='?n!==m:op==='>'?n>m:op==='>='?n>=m:op==='<'?n<m:op==='<='?n<=m:op==='between'?n>=Math.min(m,m2)&&n<=Math.max(m,m2):true}
+    case 'date':{if(empty)return false;const tm=dateMs(v);if(Number.isNaN(tm))return false;const [s,e]=dateRange(op,r.value,r.value2);return tm>=s&&tm<e}
+    case 'choice':{const list=[].concat(r.value??[]).map(String);return op==='not in'?!list.includes(String(v??'')):list.includes(String(v??''))}
+    case 'bool':return op==='false'?!v:!!v;
+    case 'multi':return [].concat(v||[]).includes(r.value);
+    default:{if(['>','<','>=','<='].includes(op)){const n=Number(v),m=Number(r.value);return op==='>'?n>m:op==='<'?n<m:op==='>='?n>=m:n<=m}
+      const s=String(x.type==='lookup'?recTitle(a,x.lookupForm,v):Array.isArray(v)?v.join(', '):v??'').toLowerCase(),w=String(r.value??'').toLowerCase();
+      return op==='not contains'?!s.includes(w):op==='='?s===w:op==='!='?s!==w:op==='starts'?s.startsWith(w):s.includes(w)}
+  }
+}
+function passes(a,f,conds,data){const c=condsOf(conds);if(!c||!c.rules.length)return true;
+  const res=c.rules.map(r=>ruleOk(a,f,r,data));return c.match==='any'?res.some(Boolean):res.every(Boolean)}
+function describeConds(a,f,conds){const c=condsOf(conds);if(!c||!c.rules.length)return '';
+  return c.rules.map(r=>{const x=f.fields.find(y=>y.name===r.field);if(!x)return '';const label=(OPS_BY[ftype(x)].find(o=>o[0]===r.op)||[r.op,r.op])[1];
+    const val=['empty','not empty','true','false','today','this week','this month','last month','this year'].includes(r.op)?''
+      :r.op==='last n'||r.op==='next n'?String(r.value||7):r.op==='between'?`${r.value} – ${r.value2}`
+      :Array.isArray(r.value)?r.value.map(v=>x.type==='lookup'?recTitle(a,x.lookupForm,v):v).join(', '):String(r.value??'');
+    return `${x.label} ${label.replace(' … ',` ${val} `).replace(/ …$/,'')}${val&&!label.includes('…')?' '+val:''}`}).filter(Boolean).join(c.match==='any'?' or ':' and ')}
+
+// Editor for a filter set. P is the JS path of the object (e.g. 'RP.filters'); redraw re-renders the dialog.
+function filterEd(P,conds,a,f,redraw){
+  const fopt=sel=>f.fields.map(x=>`<option value="${x.name}" ${x.name===sel?'selected':''}>${esc(x.label)}</option>`).join('');
+  const rules=conds.rules.map((r,i)=>{const x=f.fields.find(y=>y.name===r.field)||f.fields[0];const t=ftype(x),ops=OPS_BY[t];
+    const R=`${P}.rules[${i}]`,set=(k,num)=>`onchange="${R}.${k}=${num?'+this.value':'this.value'};${redraw}()"`;
+    let val='';
+    if(t==='choice'){const opts=x.type==='lookup'?(a.records[x.lookupForm]||[]).map(rc=>[rc.id,recTitle(a,x.lookupForm,rc.id)]):(x.options||[]).map(o=>[o,o]);
+      const cur=[].concat(r.value??[]);
+      if(!['empty','not empty'].includes(r.op))val=`<div style="flex-basis:100%">${opts.map(([v,l])=>`<label class="row" style="display:inline-flex;margin-right:10px"><input type="checkbox" ${cur.includes(v)?'checked':''} onchange="fPick('${P}',${i},${JSON.stringify(v).replace(/"/g,'&quot;')},this.checked)"> ${esc(l)}</label>`).join('')||'<span class="muted">No choices.</span>'}</div>`}
+    else if(t==='multi'&&r.op==='has')val=`<select ${set('value')}>${(x.options||[]).map(o=>`<option ${o===r.value?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(t==='date'&&['=','before','after','between'].includes(r.op))val=`<input type="date" style="width:auto" value="${esc(r.value||'')}" ${set('value')}>${r.op==='between'?` and <input type="date" style="width:auto" value="${esc(r.value2||'')}" ${set('value2')}>`:''}`;
+    else if(t==='date'&&['last n','next n'].includes(r.op))val=`<input type="number" min="1" style="width:80px" value="${esc(r.value||7)}" ${set('value')}> days`;
+    else if(t==='number'&&!['empty','not empty'].includes(r.op))val=`<input type="number" style="width:110px" value="${esc(r.value??'')}" ${set('value')}>${r.op==='between'?` and <input type="number" style="width:110px" value="${esc(r.value2??'')}" ${set('value2')}>`:''}`;
+    else if(t==='text'&&!['empty','not empty'].includes(r.op))val=`<input style="width:160px" value="${esc(r.value??'')}" ${set('value')}>`;
+    return `<div class="row" style="margin:6px 0;padding:6px 0;border-bottom:1px solid var(--line)">
+      <select style="width:auto" onchange="fField('${P}',${i},this.value,'${f.id}');${redraw}()">${fopt(x.name)}</select>
+      <select style="width:auto" onchange="${R}.op=this.value;${redraw}()">${ops.map(([k,l])=>`<option value="${k}" ${k===r.op?'selected':''}>${l.replace(' … ',' N ')}</option>`).join('')}</select>
+      ${val}<button class="sm danger" onclick="${P}.rules.splice(${i},1);${redraw}()">✕</button></div>`}).join('');
+  return `<div class="card" style="padding:10px;margin-top:6px">${conds.rules.length>1?`<div class="row">Match <select style="width:auto" onchange="${P}.match=this.value"><option value="all">all</option><option value="any" ${conds.match==='any'?'selected':''}>any</option></select> of these conditions</div>`:''}
+    ${rules||'<div class="muted">No conditions – every record is included.</div>'}
+    <button class="sm" style="margin-top:6px" onclick="fAdd('${P}','${f.id}');${redraw}()">+ Add condition</button></div>`}
+function fAdd(P,formId){const x=form(app(),formId).fields[0];if(x)eval(P).rules.push({field:x.name,op:OPS_BY[ftype(x)][0][0]})}
+function fField(P,i,name,formId){const x=form(app(),formId).fields.find(y=>y.name===name);Object.assign(eval(P).rules[i],{field:name,op:OPS_BY[ftype(x)][0][0],value:undefined,value2:undefined})}
+function fPick(P,i,v,on){const r=eval(P).rules[i];const cur=[].concat(r.value??[]).filter(x=>x!==v);if(on)cur.push(v);r.value=cur}
+
+/* ---------- aggregates and number formats ---------- */
+// count | sum | avg | min | max of a numeric field. avg/min/max skip empty values; null when nothing to measure.
+function agg(list,s){
+  if(!s.agg||s.agg==='count'||!s.aggField)return list.length;
+  const nums=list.map(x=>x.data[s.aggField]).filter(v=>v!==''&&v!=null&&!Number.isNaN(Number(v))).map(Number);
+  if(s.agg==='sum')return nums.reduce((t,n)=>t+n,0);
+  if(!nums.length)return null;
+  return s.agg==='avg'?nums.reduce((t,n)=>t+n,0)/nums.length:s.agg==='min'?Math.min(...nums):Math.max(...nums);
+}
+const AGGS=[['count','Count'],['sum','Sum'],['avg','Average'],['min','Minimum'],['max','Maximum']];
+const aggLabel=(s,f)=>{const x=f?.fields.find(y=>y.name===s.aggField);return !s.agg||s.agg==='count'||!x?'Count':`${AGGS.find(o=>o[0]===s.agg)[1]} of ${x.label}`};
+function fmtNum(v,fmt,f,field){
+  if(v==null||Number.isNaN(v))return '–';
+  const cur=fmt==='currency'||(!fmt&&f?.fields.find(y=>y.name===field)?.type==='currency');
+  if(fmt==='percent')return Number(v).toLocaleString(undefined,{maximumFractionDigits:1})+'%';
+  return (cur?'₹':'')+Number(v).toLocaleString(undefined,cur?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2});
+}
+
+/* ---------- reports ---------- */
+// Quick filters are per viewer and per visit (V.qf); they never change the saved report.
+const qfFields=f=>f.fields.filter(x=>['dropdown','radio','lookup','checkbox'].includes(x.type)).slice(0,4);
+const QF_DATES=[['','All time'],['today','Today'],['this week','This week'],['this month','This month'],['last month','Last month'],['last n:30','Last 30 days'],['last n:90','Last 90 days'],['this year','This year']];
+function quickRules(f,r){const q=V.qf&&V.qf.rid===r.id?V.qf:null;if(!q)return [];
+  const rules=Object.entries(q.vals||{}).filter(([,v])=>v!=='').map(([k,v])=>{const x=f.fields.find(y=>y.name===k);
+    return x?.type==='checkbox'?{field:k,op:v==='yes'?'true':'false'}:{field:k,op:'in',value:[v]}});
+  if(q.date&&q.dateField){const [op,n]=q.date.split(':');rules.push({field:q.dateField,op,value:n})}
+  return rules}
+function rows(a,r){const f=form(a,r.formId);let list=(a.records[f.id]||[]).slice();
+  const saved=condsOf(r.filters||r.filter);if(saved)list=list.filter(x=>passes(a,f,saved,x.data));
+  const qr=quickRules(f,r);if(qr.length)list=list.filter(x=>passes(a,f,{match:'all',rules:qr},x.data));
+  if(V.q){const q=V.q.toLowerCase();list=list.filter(x=>f.fields.some(fx=>String(display(a,fx,x.data[fx.name])).toLowerCase().includes(q)))}
+  if(V.sort){const [k,d]=V.sort;list.sort((p,q)=>{const A=p.data[k],B=q.data[k];return (A>B?1:A<B?-1:0)*d})}return [f,list]}
+function qfSet(rid,k,v){if(!V.qf||V.qf.rid!==rid)V.qf={rid,vals:{},date:'',dateField:''};if(k==='@date')V.qf.date=v;else if(k==='@dateField')V.qf.dateField=v;else V.qf.vals[k]=v;render()}
+function quickBar(a,f,r){
+  const q=V.qf&&V.qf.rid===r.id?V.qf:{vals:{},date:'',dateField:''},dates=f.fields.filter(x=>ftype(x)==='date');
+  const dateField=q.dateField||dates[0]?.name||'';
+  const sel=(x)=>{const cur=q.vals[x.name]??'';const opts=x.type==='checkbox'?[['yes','Yes'],['no','No']]:x.type==='lookup'?(a.records[x.lookupForm]||[]).map(rc=>[rc.id,recTitle(a,x.lookupForm,rc.id)]):(x.options||[]).map(o=>[o,o]);
+    return `<label class="row" style="gap:4px"><span class="muted">${esc(x.label)}</span><select style="width:auto" onchange="qfSet('${r.id}','${x.name}',this.value)"><option value="">All</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`};
+  const parts=qfFields(f).map(sel);
+  if(dates.length)parts.push(`<label class="row" style="gap:4px">${dates.length>1?`<select style="width:auto" onchange="qfSet('${r.id}','@dateField',this.value)">${dates.map(x=>`<option value="${x.name}" ${x.name===dateField?'selected':''}>${esc(x.label)}</option>`).join('')}</select>`:`<span class="muted">${esc(dates[0].label)}</span>`}
+    <select style="width:auto" onchange="qfSet('${r.id}','@dateField','${dateField}');qfSet('${r.id}','@date',this.value)">${QF_DATES.map(([v,l])=>`<option value="${v}" ${v===q.date?'selected':''}>${l}</option>`).join('')}</select></label>`);
+  if(!parts.length)return '';
+  const active=quickRules(f,r).length;
+  return `<div class="row" style="margin:-6px 0 12px;gap:14px">${parts.join('')}${active?`<button class="sm" onclick="V.qf=null;render()">Clear filters</button>`:''}</div>`}
+function renderReport(){
+  const a=app(),r=a.reports.find(x=>x.id===V.id);if(!r)return '<div class="card muted">Report not found.</div>';
+  const [f,list]=rows(a,r);
+  let body;
+  if(r.type==='kanban')body=kanban(a,f,list,r);else if(r.type==='chart')body=`<div class="card">${chart(a,f,list,r)}</div>`;else body=table(a,f,list,r);
+  const saved=describeConds(a,f,r.filters||r.filter);
+  return `<div class="top"><h1>${esc(r.name)}</h1>
+    <input style="max-width:220px" placeholder="Search…" value="${esc(V.q)}" oninput="V.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('main .top input');s.focus();s.setSelectionRange(99,99)},250)">
+    <button onclick="exportCSV('${r.id}')">Export CSV</button><button onclick="importCSV('${f.id}')">Import CSV</button>
+    ${canBuild()?`<button onclick="reportModal('${r.id}')">Edit report</button><button class="danger" onclick="delReport('${r.id}')">Delete</button>`:''}
+    <button class="primary" onclick="recordModal('${f.id}')">+ Add record</button></div>
+    ${saved?`<p class="muted" style="margin:-8px 0 10px">Showing records where ${esc(saved)}</p>`:''}${quickBar(a,f,r)}${body}`;
+}
+function table(a,f,list,r){const hasAp=(a.approvals||[]).some(p=>p.formId===f.id)||list.some(rc=>rc.approval);
+  const cols=r?.columns?.length?f.fields.filter(x=>r.columns.includes(x.name)):f.fields;
+  const sums=cols.map(x=>NUMF.includes(x.type)&&x.type!=='rating'?list.reduce((t,rc)=>t+(Number(rc.data[x.name])||0),0):null);
+  return `<div class="card tablewrap"><table><thead><tr>${cols.map(x=>`<th onclick="V.sort=[ '${x.name}', V.sort&&V.sort[0]==='${x.name}'?-V.sort[1]:1];render()">${esc(x.label)}${V.sort&&V.sort[0]===x.name?(V.sort[1]>0?' ▲':' ▼'):''}</th>`).join('')}${hasAp?'<th>Approval</th>':''}<th></th></tr></thead>
+  <tbody>${list.map(rc=>`<tr>${cols.map(x=>`<td>${display(a,x,rc.data[x.name])}</td>`).join('')}${hasAp?`<td>${apBadge(rc.approval)}</td>`:''}
+    <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">Edit</button> <button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">Copy</button> ${canBuild()||(ME&&rc.createdBy===ME.id)?`<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">Delete</button>`:''}</td></tr>`).join('')
+    ||`<tr><td colspan="${cols.length+2}" class="muted">No records match.</td></tr>`}</tbody>
+  ${list.length&&sums.some(s=>s!=null)?`<tfoot><tr>${cols.map((x,i)=>`<td style="font-weight:600;border-top:2px solid var(--line)">${sums[i]!=null?fmtNum(sums[i],null,f,x.name):i===0?'Total':''}</td>`).join('')}${hasAp?'<td></td>':''}<td></td></tr></tfoot>`:''}</table>
+    <div class="muted" style="margin-top:8px">${list.length} record${list.length===1?'':'s'}</div></div>`}
+function kanban(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)return '<div class="card muted">Pick a group-by field in Edit report.</div>';
+  const cols=g.options?[...g.options]:[...new Set(list.map(x=>x.data[g.name]))];if(list.some(x=>!cols.includes(x.data[g.name])))cols.push('');
+  const title=f.fields[0];
+  return `<div class="kanban">${cols.map(c=>`<div class="col" ondragover="event.preventDefault()" ondrop="moveCard(event,'${f.id}','${g.name}',${JSON.stringify(c).replace(/"/g,'&quot;')})">
+    <b>${esc(c||'(none)')}</b> <span class="muted">${list.filter(x=>(x.data[g.name]??'')===c).length}</span>
+    ${list.filter(x=>(x.data[g.name]??'')===c).map(rc=>`<div class="kcard" draggable="true" ondragstart="event.dataTransfer.setData('id','${rc.id}')" onclick="recordModal('${f.id}','${rc.id}')">
+      <b>${display(a,title,rc.data[title.name])}</b>${f.fields.slice(1,4).filter(x=>x!==g).map(x=>`<div class="muted">${esc(x.label)}: ${display(a,x,rc.data[x.name])}</div>`).join('')}</div>`).join('')}</div>`).join('')}</div>`}
+function moveCard(e,formId,field,val){const a=app(),f=form(a,formId);const rec=a.records[formId].find(r=>r.id===e.dataTransfer.getData('id'));if(!rec)return;
+  rec.data[field]=val;const m=API?[]:runWorkflows(a,f,rec,'edit');save();if(m.length)toast(m.join(' · '));render()}
+// Bucket key for a chart: date fields group by day / week / month / year, others by their value.
+function bucketOf(g,v,unit){
+  if(ftype(g)!=='date')return v;
+  const t=dateMs(v);if(Number.isNaN(t))return '';const d=new Date(t),p=n=>String(n).padStart(2,'0');
+  if(unit==='day')return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  if(unit==='week'){const mon=new Date(dayStart(t)-((d.getDay()+6)%7)*DAY);return `${mon.getFullYear()}-${p(mon.getMonth()+1)}-${p(mon.getDate())}`}
+  if(unit==='year')return String(d.getFullYear());
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}`;
+}
+function bucketLabel(g,k,unit){if(ftype(g)!=='date'||!k)return null;
+  if(unit==='month'){const [y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString(undefined,{month:'short',year:'numeric'})}
+  if(unit==='week')return 'Week of '+new Date(dateMs(k)).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  if(unit==='day')return new Date(dateMs(k)).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+  return k}
+function chart(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)return '<div class="muted">Pick a group-by field in Edit report.</div>';
+  const isDate=ftype(g)==='date',unit=r.dateGroup||'month';
+  const groups=new Map();
+  if(!isDate&&g.options)for(const o of g.options)groups.set(o,[]);
+  for(const x of list){const v=x.data[g.name];const ks=g.type==='multiselect'?[].concat(v||[]):[isDate?bucketOf(g,v,unit):v??''];for(const k of (ks.length?ks:[''])){if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}}
+  let vals=[...groups].map(([k,l])=>[k,bucketLabel(g,k,unit)??(g.type==='lookup'?recTitle(a,g.lookupForm,k):k),agg(l,r)]);
+  if(isDate)vals.sort((p,q)=>p[0]===''?1:q[0]===''?-1:p[0]<q[0]?-1:1);
+  if(r.sortBy==='value')vals.sort((p,q)=>(q[2]??-Infinity)-(p[2]??-Infinity));
+  const max=Math.max(1e-9,...vals.map(v=>Math.abs(v[2]??0)));
+  return `<div class="muted" style="margin-bottom:8px">${esc(aggLabel(r,f))} by ${esc(g.label)}${isDate?` (${unit})`:''} · ${list.length} records</div>`+(vals.length?vals.map(([k,l,v])=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><div style="width:130px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l||'(none)')}">${esc(l||'(none)')}</div>
+    <div style="flex:1"><div class="bar" style="width:${Math.abs(v??0)/max*100}%"></div></div><div style="width:100px;text-align:right">${fmtNum(v,r.agg==='count'||!r.agg?'number':null,f,r.aggField)}</div></div>`).join(''):'<div class="muted">No records match.</div>')}
+let RP=null;
+function reportModal(id){const a=app();if(!a.forms.length)return toast('Create a form first');
+  RP=id?JSON.parse(JSON.stringify(a.reports.find(x=>x.id===id))):{id:null,name:'',formId:a.forms[0].id,type:'table'};
+  RP.filters=condsOf(RP.filters||RP.filter)||{match:'all',rules:[]};delete RP.filter;rpDraw()}
+function rpDraw(){const a=app(),r=RP,id=r.id,f=form(a,r.formId);
+  const opts=(sel,fs)=>fs.map(x=>`<option value="${x.name}" ${x.name===sel?'selected':''}>${esc(x.label)}</option>`).join('');
+  const g=f.fields.find(x=>x.name===r.groupBy),nums=f.fields.filter(x=>NUMF.includes(x.type));
+  const groupable=f.fields.filter(x=>r.type==='kanban'?['dropdown','radio'].includes(x.type):['dropdown','radio','lookup','checkbox','multiselect','date','datetime','text'].includes(x.type));
+  modal(`<h3>${id?'Edit':'New'} report</h3>
+  <label class="f"><span>Name</span><input value="${esc(r.name)}" onchange="RP.name=this.value"></label>
+  <div class="row f"><label style="flex:1"><span class="muted">Form</span><select onchange="Object.assign(RP,{formId:this.value,groupBy:'',aggField:'',columns:[],filters:{match:'all',rules:[]}});rpDraw()">${a.forms.map(o=>`<option value="${o.id}" ${o.id===r.formId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+   <label style="flex:1"><span class="muted">Type</span><select onchange="RP.type=this.value;rpDraw()"><option value="table">List / table</option><option value="kanban" ${r.type==='kanban'?'selected':''}>Kanban board</option><option value="chart" ${r.type==='chart'?'selected':''}>Chart</option></select></label></div>
+  ${r.type==='table'?`<div class="f"><span style="font-weight:600">Columns</span> <span class="muted">(none ticked = all)</span><div>${f.fields.map(x=>`<label class="row" style="display:inline-flex;margin-right:12px"><input type="checkbox" ${(r.columns||[]).includes(x.name)?'checked':''} onchange="RP.columns=(RP.columns||[]).filter(n=>n!=='${x.name}');if(this.checked)RP.columns.push('${x.name}')"> ${esc(x.label)}</label>`).join('')}</div>
+    <small class="muted">Number columns get a total row automatically.</small></div>`:''}
+  ${r.type!=='table'?`<label class="f"><span>${r.type==='kanban'?'Columns from (a dropdown field)':'Group by'}</span><select onchange="RP.groupBy=this.value;rpDraw()"><option value="">—</option>${opts(r.groupBy,groupable)}</select></label>`:''}
+  ${r.type==='chart'&&g&&ftype(g)==='date'?`<label class="f"><span>Group dates by</span><select onchange="RP.dateGroup=this.value">${['day','week','month','year'].map(u=>`<option ${u===(r.dateGroup||'month')?'selected':''}>${u}</option>`).join('')}</select></label>`:''}
+  ${r.type==='chart'?`<div class="row f"><span>Measure</span><select style="width:auto" onchange="RP.agg=this.value;rpDraw()">${AGGS.map(([k,l])=>`<option value="${k}" ${k===(r.agg||'count')?'selected':''}>${l}</option>`).join('')}</select>
+    ${r.agg&&r.agg!=='count'?` of <select style="width:auto" onchange="RP.aggField=this.value"><option value="">—</option>${opts(r.aggField,nums)}</select>`:''}
+    <span style="margin-left:12px">Sort</span><select style="width:auto" onchange="RP.sortBy=this.value"><option value="label">by name / date</option><option value="value" ${r.sortBy==='value'?'selected':''}>biggest first</option></select></div>`:''}
+  <div class="f"><span style="font-weight:600">Only include records where</span>${filterEd('RP.filters',r.filters,a,f,'rpDraw')}</div>
+  <div class="row"><button class="primary" onclick="saveReport()">Save</button><button onclick="closeModal()">Cancel</button></div>`)}
+function saveReport(){const a=app(),d=RP;if(!d.name)return toast('Name the report');
+  if(d.type!=='table'&&!d.groupBy)return toast(d.type==='kanban'?'Pick the field whose values become the columns':'Pick a field to group by');
+  if(d.agg&&d.agg!=='count'&&!d.aggField)return toast('Pick the number field to measure');
+  const r=d.id&&a.reports.find(x=>x.id===d.id);
+  if(r){Object.assign(r,d);delete r.filter}else{d.id=uid();a.reports.push(d)}
+  save();closeModal();V.qf=null;go({sec:'report',id:d.id})}
+function delReport(id){if(!confirm('Delete this report? Records are kept.'))return;const a=app();a.reports=a.reports.filter(r=>r.id!==id);a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.reportId!==id));save();go({sec:'forms',id:null})}
+function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&a.records[formId].find(r=>r.id===recId);modal(`<h3>${rc?'Edit':'Add'} ${esc(f.name)} record</h3>`+formHTML(a,f,rc?rc.data:{},recId))}
+function dupRecord(fid,rid){const a=app();const r=a.records[fid].find(x=>x.id===rid);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:JSON.parse(JSON.stringify(r.data))});save();render()}
+function delRecord(fid,rid){if(!confirm('Delete this record?'))return;const a=app();a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
+function exportCSV(rid){const a=app(),r=a.reports.find(x=>x.id===rid);const [f,list]=rows(a,r);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const txt=[f.fields.map(x=>q(x.label)).join(','),...list.map(rc=>f.fields.map(x=>q(x.type==='lookup'?recTitle(a,x.lookupForm,rc.data[x.name]):[].concat(rc.data[x.name]??'').join('; '))).join(','))].join('\n');
+  download(r.name+'.csv',txt,'text/csv')}
+function parseCSV(t){const out=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'&&t[i+1]=='"'){cell+='"';i++}else if(c=='"')q=false;else cell+=c}
+  else if(c=='"')q=true;else if(c==','){row.push(cell);cell=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(cell);out.push(row);row=[];cell=''}else cell+=c}
+  if(cell||row.length){row.push(cell);out.push(row)}return out}
+function importCSV(fid){const i=document.createElement('input');i.type='file';i.accept='.csv';i.onchange=async()=>{const a=app(),f=form(a,fid);
+  const [hdr,...data]=parseCSV(await i.files[0].text());const map=hdr.map(h=>f.fields.find(x=>x.label===h.trim()||x.name===h.trim()));let n=0;
+  const skipped=[];data.forEach((r,ri)=>{if(!r.some(Boolean))return;const d={};let bad='';map.forEach((x,j)=>{if(!x)return;let v=r[j];if(['number','decimal','currency','rating'].includes(x.type)){if(v!==''&&Number.isNaN(Number(v)))bad=bad||x.label+' must be a number';v=v===''?'':Number(v)}if(x.type==='checkbox')v=/^(true|yes|1|✓)$/i.test(v);if(x.type==='multiselect')v=v?v.split(';').map(s=>s.trim()):[];
+    if(x.type==='lookup'){const m=(a.records[x.lookupForm]||[]).find(rr=>recTitle(a,x.lookupForm,rr.id)===v);v=m?m.id:''}d[x.name]=v});
+    const err=bad||validate(f,d);if(err){skipped.push('row '+(ri+2)+': '+err);return} // rows the server would refuse are skipped, not sent
+    evalFormulas(f,d);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d});n++});save();render();
+  toast(n+' records imported'+(skipped.length?' · '+skipped.length+' skipped ('+skipped.slice(0,3).join('; ')+(skipped.length>3?'…':'')+')':''))};i.click()}
+function download(name,txt,type){const u=URL.createObjectURL(new Blob([txt],{type}));const l=document.createElement('a');l.href=u;l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+
+/* ---------- workflows ---------- */
+const OPS=['=','!=','>','<','>=','<=','contains','empty','not empty'];
+const opSelect=(id,v)=>`<select id="${id}" style="width:auto">${OPS.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+const EVENTS={create:'record created',edit:'record edited',both:'create or edit',delete:'record deleted',schedule:'on a schedule'};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function schedText(s,f){if(!s)return '';
+  if(s.mode==='date'){const o=+s.offset||0,fx=f?.fields.find(x=>x.name===s.field);
+    return `${o?`${Math.abs(o)} day${Math.abs(o)>1?'s':''} ${o<0?'before':'after'}`:'on'} each record's ${esc(fx?.label||s.field)}${fx?.type==='date'?` at ${esc(s.time)}`:''}`}
+  const when=s.every==='minutes'?`every ${s.n} min`:s.every==='hours'?`every ${s.n} h`:s.every==='weekly'?`weekly on ${DAYS[+s.weekday||0]} at ${esc(s.time)}`:s.every==='monthly'?`monthly on day ${s.day} at ${esc(s.time)}`:`daily at ${esc(s.time)}`;
+  return when+(s.mode==='once'?' · runs once':' · for each matching record')}
+function renderWorkflows(){const a=app();if(API){setTimeout(loadRuns);setTimeout(loadSchedules)}
+  return `<div class="top"><h1>Workflows</h1><button class="primary" onclick="wfModal()">+ New workflow</button></div>
+  <p class="muted" style="margin-top:-8px">${API?'Workflows run on the server for every create, edit and delete – from forms, kanban, CSV import or the REST API.':'Browser-only mode: workflows run in this browser. Start <code>node server.js</code> for server-side workflows and webhooks.'}</p>
+  <div class="grid">${a.workflows.map(w=>{const f=form(a,w.formId);return `<div class="card"><b>${esc(w.name)}</b>
+    <div class="muted">On ${esc(f?.name)} · ${w.event==='schedule'?schedText(w.schedule,f):EVENTS[w.event]||w.event}${w.cond?.field?` · when ${esc(w.cond.field)} ${esc(w.cond.op)} ${esc(w.cond.value)}`:''}</div>
+    ${w.event==='schedule'?`<div class="muted" id="nr_${w.id}"></div>`:''}
+    <div style="margin:8px 0">${w.actions.map(ac=>`<div>→ ${ac.type==='set'?`Set <code>${esc(ac.field)}</code> = ${esc(ac.value)}`:ac.type==='alert'?`Show “${esc(ac.message)}”`:ac.type==='create'?`Create record in ${esc(form(a,ac.formId)?.name)}`:ac.type==='email'?`Email <code>${esc(ac.to)}</code>: “${esc(ac.subject)}”`:ac.type==='webhook'?`POST to <code>${esc(ac.url)}</code>`:'Run script'}</div>`).join('')}</div>
+    <div class="row"><label class="row"><input type="checkbox" ${w.enabled!==false?'checked':''} onchange="toggleWf('${w.id}',this.checked)"> Enabled</label>
+    ${w.event==='schedule'&&API?`<button class="sm" onclick="runNow('${w.id}')">Run now</button>`:''}<button class="sm" onclick="wfModal('${w.id}')">Edit</button><button class="sm danger" onclick="delWf('${w.id}')">Delete</button></div></div>`}).join('')||'<div class="card muted">No workflows yet. Workflows run when a record is created, edited or deleted, or on a schedule.</div>'}</div>
+  ${API?`<div class="card" style="margin-top:14px"><div class="row"><b style="flex:1">Recent runs</b><button class="sm" onclick="loadRuns()">Refresh</button></div><div id="runs" class="tablewrap muted">Loading…</div></div>`:''}`}
+let SERVER_TZ='';
+async function loadSchedules(){const a=app();if(!a)return;
+  try{const r=await call('GET','api/apps/'+a.id+'/schedules');SERVER_TZ=r.timeZone;const when=t=>t?new Date(t).toLocaleString():'—';
+    for(const w of a.workflows.filter(w=>w.event==='schedule')){const el=document.getElementById('nr_'+w.id);if(!el)continue;const s=r.items.find(i=>i.workflowId===w.id);
+      el.textContent=w.enabled===false?'Paused':!s?'Starting – the scheduler picks it up within 20 seconds':
+        (w.schedule.mode==='date'?'Checks every 20 seconds':'Next run: '+when(s.nextRunAt))+' · Last run: '+when(s.lastRunAt)}
+  }catch(e){}}
+async function runNow(id){const a=app();try{const r=await call('POST','api/apps/'+a.id+'/workflows/'+id+'/run');
+  toast(`Ran for ${r.count} record(s)${r.messages.length?' · '+r.messages.slice(0,3).join(' · '):''}`);await refreshFromServer(true);loadRuns()}catch(e){toast(e.message)}}
+// Pull fresh data so changes made by schedules (or other people) appear. Skipped while you're editing.
+async function refreshFromServer(force){
+  if(!API||!ME)return;await chain;if(saveErr)return;
+  const busy=document.getElementById('modal')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+  if(busy&&!force)return;
+  try{const apps=await call('GET','api/apps');
+    if(JSON.stringify(apps)===JSON.stringify(S.apps))return;
+    S={apps};for(const k in synced)delete synced[k];S.apps.forEach(snapshot);if(!document.getElementById('modal'))render()}catch(e){}}
+setInterval(()=>{if(document.visibilityState==='visible')refreshFromServer()},60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshFromServer()});
+async function loadRuns(){const el=document.getElementById('runs');if(!el)return;
+  try{const runs=await call('GET','api/apps/'+app().id+'/workflow-runs?limit=50');
+    el.innerHTML=runs.length?`<table><thead><tr><th>When</th><th>Workflow</th><th>Event</th><th>Result</th></tr></thead><tbody>${runs.map(r=>`<tr>
+      <td style="white-space:nowrap">${new Date(r.at).toLocaleString()}</td><td>${esc(r.workflow_name)}</td><td>${esc(r.event)}</td>
+      <td style="color:var(${r.ok?'--ok':'--danger'})">${r.ok?'✓':'✗'} ${esc(r.detail)}</td></tr>`).join('')}</tbody></table>`:'No runs yet.'}
+  catch(e){el.textContent=e.message}}
+function toggleWf(id,on){app().workflows.find(w=>w.id===id).enabled=on;save()}
+function delWf(id){if(!confirm('Delete workflow?'))return;const a=app();a.workflows=a.workflows.filter(w=>w.id!==id);save();render()}
+let WF=null;
+function wfModal(id){const a=app();if(!a.forms.length)return toast('Create a form first');
+  WF=id?JSON.parse(JSON.stringify(a.workflows.find(w=>w.id===id))):{id:null,name:'',formId:a.forms[0].id,event:'create',cond:{field:'',op:'=',value:''},actions:[{type:'alert',message:'Saved!'}]};
+  WF.cond=WF.cond||{field:'',op:'=',value:''};wfDraw()}
+const SCHED_DEFAULT={mode:'each',every:'daily',n:15,time:'09:00',weekday:1,day:1,field:'',offset:0};
+function schedEditor(f){const s=WF.schedule,set=(k,num)=>`onchange="WF.schedule.${k}=${num?'+this.value':'this.value'};wfDraw()"`;
+  const dateFields=f.fields.filter(x=>x.type==='date'||x.type==='datetime');
+  return `<div class="card f" style="padding:10px"><b>Schedule</b> <span class="muted">(server time${SERVER_TZ?', '+esc(SERVER_TZ):''})</span>
+  <label class="f" style="margin-top:8px"><span class="muted">Run</span><select ${set('mode')}>
+    <option value="each">For each record matching the condition</option><option value="once" ${s.mode==='once'?'selected':''}>Once (not tied to a record) – e.g. a daily summary or webhook</option>
+    <option value="date" ${s.mode==='date'?'selected':''}>Based on a date field of each record – e.g. a reminder before a due date</option></select></label>
+  ${s.mode==='date'?`<div class="row" style="flex-wrap:nowrap">
+    <input type="number" style="width:90px" value="${+s.offset||0}" ${set('offset',1)} title="Days; negative = before"><span style="white-space:nowrap">days relative to</span>
+    <select ${set('field')}><option value="">— date field —</option>${dateFields.map(x=>`<option value="${x.name}" ${x.name===s.field?'selected':''}>${esc(x.label)}</option>`).join('')}</select>
+    ${f.fields.find(x=>x.name===s.field)?.type==='date'?`<span>at</span><input type="time" style="width:auto" value="${esc(s.time)}" ${set('time')}>`:''}</div>
+    <small class="muted">Use a negative number for "before" (−1 = one day before). Fires once per record per date; dates already past when the schedule is saved are skipped.${dateFields.length?'':' <b class="req">This form has no date fields.</b>'}</small>`:
+  `<div class="row"><select style="width:auto" ${set('every')}>${[['minutes','Every N minutes'],['hours','Every N hours'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']].map(([k,v])=>`<option value="${k}" ${k===s.every?'selected':''}>${v}</option>`).join('')}</select>
+    ${s.every==='minutes'||s.every==='hours'?`<input type="number" min="1" style="width:90px" value="${s.n}" ${set('n',1)}>`:''}
+    ${s.every==='weekly'?`<select style="width:auto" ${set('weekday',1)}>${DAYS.map((d,i)=>`<option value="${i}" ${i==s.weekday?'selected':''}>${d}</option>`).join('')}</select>`:''}
+    ${s.every==='monthly'?`<span>day</span><input type="number" min="1" max="28" style="width:80px" value="${s.day}" ${set('day',1)}>`:''}
+    ${['daily','weekly','monthly'].includes(s.every)?`<span>at</span><input type="time" style="width:auto" value="${esc(s.time)}" ${set('time')}>`:''}</div>`}
+  <div class="muted" style="margin-top:6px">${schedText(s,f)}</div></div>`}
+function wfDraw(){const a=app(),f=form(a,WF.formId);const fo=(sel)=>`<option value="">—</option>`+f.fields.map(x=>`<option value="${x.name}" ${x.name===sel?'selected':''}>${esc(x.label)}</option>`).join('');
+  modal(`<h3>${WF.id?'Edit':'New'} workflow</h3>
+  <label class="f"><span>Name</span><input value="${esc(WF.name)}" onchange="WF.name=this.value"></label>
+  <div class="row f"><label style="flex:1"><span class="muted">Form</span><select onchange="WF.formId=this.value;WF.cond.field='';wfDraw()">${a.forms.map(o=>`<option value="${o.id}" ${o.id===WF.formId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+   <label style="flex:1"><span class="muted">Run on</span><select onchange="WF.event=this.value;if(WF.event==='schedule'&&!WF.schedule)WF.schedule={...SCHED_DEFAULT};wfDraw()"><option value="create">Record created</option><option value="edit" ${WF.event==='edit'?'selected':''}>Record edited</option><option value="both" ${WF.event==='both'?'selected':''}>Created or edited</option>${API?`<option value="delete" ${WF.event==='delete'?'selected':''}>Record deleted</option><option value="schedule" ${WF.event==='schedule'?'selected':''}>On a schedule</option>`:''}</select></label></div>
+  ${WF.event==='schedule'?schedEditor(f):''}
+  <label class="f"><span>${WF.event==='schedule'?(WF.schedule.mode==='once'?'Condition (ignored when running once)':'Only records where (blank = all records)'):'Condition (leave blank to always run)'}</span><div class="row" style="flex-wrap:nowrap"><select onchange="WF.cond.field=this.value">${fo(WF.cond?.field)}</select>
+   <select style="width:auto" onchange="WF.cond.op=this.value">${OPS.map(o=>`<option ${o===WF.cond?.op?'selected':''}>${o}</option>`).join('')}</select><input value="${esc(WF.cond?.value)}" onchange="WF.cond.value=this.value"></div></label>
+  <b>Actions</b>${actEd('WF.actions',WF.actions,'wfDraw',fo,a,f)}
+  <div class="row" style="margin-top:14px"><button class="primary" onclick="saveWf()">Save</button><button onclick="closeModal()">Cancel</button></div>`)}
+// Action-list editor shared by workflows and approval processes. P is the JS path of the list (e.g. 'WF.actions').
+function actEd(P,list,redraw,fo,a,f){
+  return list.map((ac,i)=>`<div class="card" style="margin:8px 0;padding:10px"><div class="row"><select style="width:auto" onchange="${P}[${i}]={type:this.value};${redraw}()">
+    ${[['alert','Show message'],['set','Set field value'],['create','Create record in form'],['script','Run script'],...(API?[['email','Send email'],['webhook','Call webhook (POST)']]:[])].map(([k,v])=>`<option value="${k}" ${k===ac.type?'selected':''}>${v}</option>`).join('')}</select>
+    <button class="sm danger" onclick="${P}.splice(${i},1);${redraw}()">Remove</button></div>
+    <div style="margin-top:8px">${
+      ac.type==='alert'?`<input placeholder="Message" value="${esc(ac.message)}" onchange="${P}[${i}].message=this.value">`:
+      ac.type==='set'?`<div class="row" style="flex-wrap:nowrap"><select onchange="${P}[${i}].field=this.value">${fo(ac.field)}</select><input placeholder="Value" value="${esc(ac.value)}" onchange="${P}[${i}].value=this.value"></div>`:
+      ac.type==='create'?`<select onchange="${P}[${i}].formId=this.value"><option value="">—</option>${a.forms.map(o=>`<option value="${o.id}" ${o.id===ac.formId?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
+        <textarea style="margin-top:6px" placeholder="Field_name = literal value&#10;Other_field = $Source_field" onchange="${P}[${i}].map=this.value">${esc(ac.map)}</textarea>`:
+      ac.type==='email'?`<input placeholder="To: name@example.com, $Email_field, @creator" value="${esc(ac.to)}" onchange="${P}[${i}].to=this.value">
+        <input style="margin-top:6px" placeholder="Subject, e.g. New order from {{Customer}}" value="${esc(ac.subject)}" onchange="${P}[${i}].subject=this.value">
+        <textarea style="margin-top:6px" placeholder="Message. Use {{Field_name}} for values, {{link}} for the app link." onchange="${P}[${i}].body=this.value">${esc(ac.body)}</textarea>
+        <small class="muted">Recipients: addresses, <code>$Field</code> for an email field of the record, <code>@creator</code> for who created it. Placeholders: ${f?f.fields.map(x=>`<code>{{${esc(x.name)}}}</code>`).join(' '):''} <code>{{link}}</code></small>`:
+      ac.type==='webhook'?`<input type="url" placeholder="https://example.com/hook" value="${esc(ac.url)}" onchange="${P}[${i}].url=this.value">
+        <small class="muted">Sends <code>{event, app, form, workflow, record:{id,data}, at}</code> as JSON after the record is saved. 5-second timeout; results appear in Recent runs. Addresses on this machine or a private network are blocked (set <code>ALLOW_PRIVATE_WEBHOOKS=true</code> on the server to allow them).</small>`:
+      `<textarea style="font-family:monospace;min-height:110px" placeholder="// record: this record's fields&#10;// records('Form name'): another form's data&#10;// alert(msg): show a message&#10;if (record.Qty > 10) record.Status = 'Packed';" onchange="${P}[${i}].code=this.value">${esc(ac.code)}</textarea>`
+    }</div></div>`).join('')+`<button class="sm" onclick="${P}.push({type:'alert',message:''});${redraw}()">+ Add action</button>`}
+function saveWf(){if(!WF.name)return toast('Name the workflow');const a=app();
+  if(WF.event!=='schedule')delete WF.schedule;else if(WF.schedule.mode==='date'&&!WF.schedule.field)return toast('Pick a date field for the schedule');
+  if(!WF.cond.field)WF.cond=null;
+  if(WF.id){const i=a.workflows.findIndex(w=>w.id===WF.id);a.workflows[i]=WF}else{WF.id=uid();a.workflows.push(WF)}save();closeModal();render()}
+
+/* ---------- approval processes (builder) ---------- */
+let PEOPLE=null,AP=null;
+async function loadPeople(){if(!PEOPLE){try{PEOPLE=await call('GET','api/people')}catch(e){toast(e.message);PEOPLE=[]}}return PEOPLE}
+const personName=id=>PEOPLE?.find(p=>p.id===id)?.name||'Unknown user';
+function renderApprovals(){const a=app();a.approvals=a.approvals||[];
+  if(!API)return `<div class="top"><h1>Approvals</h1></div><div class="card muted">Approval processes need the server (run <code>node server.js</code>), since approvers are signed-in users.</div>`;
+  if(!PEOPLE){loadPeople().then(render);return '<div class="muted">Loading…</div>'}
+  return `<div class="top"><h1>Approvals</h1><button class="primary" onclick="apModal()">+ New approval process</button></div>
+  <p class="muted" style="margin-top:-8px">When a new record matches, it waits for approval. Each level needs one approver from its list; levels run in order. Approvers decide in <b>My approvals</b>.</p>
+  <div class="grid">${a.approvals.map(p=>`<div class="card"><b>${esc(p.name)}</b>
+    <div class="muted">On ${esc(form(a,p.formId)?.name)} · new records${p.cond?.field?` where ${esc(p.cond.field)} ${esc(p.cond.op)} ${esc(p.cond.value)}`:''}</div>
+    <div style="margin:8px 0">${p.levels.map((l,i)=>`<div>Level ${i+1}: ${l.map(id=>esc(personName(id))).join(' or ')||'<span class="req">nobody</span>'}</div>`).join('')}
+      <div class="muted">On approve: ${p.onApprove.length} action(s) · On reject: ${p.onReject.length} action(s) · ${p.notify!==false?'emails on':'no emails'}</div></div>
+    <div class="row"><label class="row"><input type="checkbox" ${p.enabled!==false?'checked':''} onchange="app().approvals.find(x=>x.id==='${p.id}').enabled=this.checked;save()"> Enabled</label>
+    <button class="sm" onclick="apModal('${p.id}')">Edit</button><button class="sm danger" onclick="delAp('${p.id}')">Delete</button></div></div>`).join('')||'<div class="card muted">No approval processes yet.</div>'}</div>`}
+async function apModal(id){const a=app();if(!a.forms.length)return toast('Create a form first');await loadPeople();
+  AP=id?JSON.parse(JSON.stringify(a.approvals.find(p=>p.id===id))):{id:null,name:'',formId:a.forms[0].id,cond:{field:'',op:'=',value:''},levels:[[]],
+    onApprove:[{type:'alert',message:'Approved'}],onReject:[{type:'alert',message:'Rejected'}]};
+  AP.cond=AP.cond||{field:'',op:'=',value:''};apDraw()}
+function apDraw(){const a=app(),f=form(a,AP.formId);const fo=(sel)=>`<option value="">—</option>`+f.fields.map(x=>`<option value="${x.name}" ${x.name===sel?'selected':''}>${esc(x.label)}</option>`).join('');
+  modal(`<h3>${AP.id?'Edit':'New'} approval process</h3>
+  <label class="f"><span>Name</span><input value="${esc(AP.name)}" placeholder="e.g. Manager sign-off" onchange="AP.name=this.value"></label>
+  <label class="f"><span>Form</span><select onchange="AP.formId=this.value;AP.cond.field='';apDraw()">${a.forms.map(o=>`<option value="${o.id}" ${o.id===AP.formId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+  <label class="f"><span>Needs approval when (blank = every new record)</span><div class="row" style="flex-wrap:nowrap"><select onchange="AP.cond.field=this.value">${fo(AP.cond.field)}</select>
+   <select style="width:auto" onchange="AP.cond.op=this.value">${OPS.map(o=>`<option ${o===AP.cond.op?'selected':''}>${o}</option>`).join('')}</select><input value="${esc(AP.cond.value)}" onchange="AP.cond.value=this.value"></div></label>
+  <b>Approval levels</b>
+  ${AP.levels.map((l,i)=>`<div class="card" style="margin:8px 0;padding:10px"><div class="row"><b style="flex:1">Level ${i+1} – any one of:</b>${AP.levels.length>1?`<button class="sm danger" onclick="AP.levels.splice(${i},1);apDraw()">Remove level</button>`:''}</div>
+    ${PEOPLE.map(p=>`<label class="row"><input type="checkbox" ${l.includes(p.id)?'checked':''} onchange="apToggle(${i},'${p.id}',this.checked)"> ${esc(p.name)} <span class="muted">${esc(p.email)} · ${p.role}</span></label>`).join('')}</div>`).join('')}
+  <button class="sm" onclick="AP.levels.push([]);apDraw()">+ Add level</button>
+  <label class="row" style="margin-top:12px"><input type="checkbox" ${AP.notify!==false?'checked':''} onchange="AP.notify=this.checked"> Email approvers when a request is waiting for them, and the requester when it’s decided</label>
+  <h4 style="margin:16px 0 0">When approved</h4>${actEd('AP.onApprove',AP.onApprove,'apDraw',fo,a,f)}
+  <h4 style="margin:16px 0 0">When rejected</h4>${actEd('AP.onReject',AP.onReject,'apDraw',fo,a,f)}
+  <div class="row" style="margin-top:14px"><button class="primary" onclick="saveAp()">Save</button><button onclick="closeModal()">Cancel</button></div>`)}
+function apToggle(i,uid_,on){const l=AP.levels[i];if(on&&!l.includes(uid_))l.push(uid_);if(!on)AP.levels[i]=l.filter(x=>x!==uid_)}
+function saveAp(){if(!AP.name)return toast('Name the approval process');if(AP.levels.some(l=>!l.length))return toast('Every level needs at least one approver');
+  const a=app();a.approvals=a.approvals||[];if(!AP.cond.field)AP.cond=null;
+  if(AP.id){const i=a.approvals.findIndex(p=>p.id===AP.id);a.approvals[i]=AP}else{AP.id=uid();a.approvals.push(AP)}save();closeModal();render()}
+function delAp(id){if(!confirm('Delete this approval process? Pending requests for it can no longer be decided.'))return;const a=app();a.approvals=a.approvals.filter(p=>p.id!==id);save();render()}
+
+/* ---------- my approvals (inbox) ---------- */
+let INBOX=null,PENDING_N=0;
+async function loadInbox(){try{INBOX=await call('GET','api/approvals');PENDING_N=INBOX.pending.length}catch(e){if(ME)toast(e.message);INBOX={pending:[],recent:[]}}}
+const APB={pending:['⏳','var(--muted)'],approved:['✓','var(--ok)'],rejected:['✗','var(--danger)']};
+function apBadge(ap){if(!ap)return '';const [i,c]=APB[ap.status]||['',''];
+  return `<span style="color:${c};white-space:nowrap" title="${esc(ap.process)}">${i} ${ap.status[0].toUpperCase()+ap.status.slice(1)}${ap.status==='pending'&&ap.levels>1?` (level ${ap.level+1}/${ap.levels})`:''}</span>`}
+function apRecordHTML(x){const a=S.apps.find(o=>o.id===x.app.id);if(!x.record)return '<div class="muted">Record was deleted.</div>';
+  return `<table>${x.form.fields.map(fx=>`<tr><td class="muted" style="width:35%">${esc(fx.label)}</td><td>${a?display(a,fx,x.record.data[fx.name]):(fx.type==='lookup'?'—':display({forms:[],records:{}},fx,x.record.data[fx.name]))}</td></tr>`).join('')}</table>`}
+function apHistory(x){return x.history.length?`<div class="muted" style="margin-top:6px">${x.history.map(h=>`Level ${h.level+1}: ${h.decision==='approve'?'approved':'rejected'} by ${esc(h.byName)} · ${new Date(h.at).toLocaleString()}${h.comment?` – “${esc(h.comment)}”`:''}`).join('<br>')}</div>`:''}
+function renderInbox(){
+  if(!INBOX){loadInbox().then(render);return '<div class="muted">Loading…</div>'}
+  return `<div class="top"><h1>My approvals</h1><button onclick="INBOX=null;render()">Refresh</button></div>
+  <h3 style="margin:0 0 8px">Waiting for you (${INBOX.pending.length})</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${INBOX.pending.map(x=>`<div class="card">
+    <b>${esc(x.process)}</b> <span class="muted">· ${esc(x.app.name)} / ${esc(x.form.name)}</span>
+    <div class="muted">Requested by ${esc(x.requestedBy)} · ${new Date(x.createdAt).toLocaleString()}${x.levels>1?` · level ${x.level+1} of ${x.levels}`:''}</div>
+    <div style="margin:8px 0">${apRecordHTML(x)}</div>${apHistory(x)}
+    <textarea id="c_${x.id}" placeholder="Comment (optional)" style="margin-top:8px;min-height:50px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="decide('${x.id}','approve')">Approve</button><button class="danger" onclick="decide('${x.id}','reject')">Reject</button></div></div>`).join('')
+    ||'<div class="card muted">Nothing waiting for you.</div>'}</div>
+  <h3 style="margin:20px 0 8px">Recent (requested or decided by you)</h3>
+  <div class="card tablewrap">${INBOX.recent.length?`<table><thead><tr><th>Process</th><th>App / form</th><th>Status</th><th>Requested</th><th>History</th></tr></thead><tbody>${INBOX.recent.map(x=>`<tr>
+    <td>${esc(x.process)}</td><td>${esc(x.app.name)} / ${esc(x.form.name)}</td><td>${apBadge(x)}${x.status==='pending'?`<div class="muted">waiting on ${esc(x.approvers.join(' or '))}</div>`:''}</td>
+    <td>${esc(x.requestedBy)}<div class="muted">${new Date(x.createdAt).toLocaleDateString()}</div></td><td>${apHistory(x)||'<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table>`:'<span class="muted">Nothing yet.</span>'}</div>`}
+async function decide(id,decision){
+  const comment=document.getElementById('c_'+id)?.value||'';
+  if(decision==='reject'&&!comment&&!confirm('Reject without a comment?'))return;
+  try{const j=await call('POST','api/approvals/'+id+'/decide',{decision,comment});
+    applyServer(j.appId,{records:j.records});
+    toast([j.status==='pending'?`Approved – moved to level ${j.level+1} of ${j.levels}`:`Request ${j.status}`,...j.messages].join(' · '));
+    INBOX=null;render()}catch(e){toast(e.message);INBOX=null;render()}}
+
+/* ---------- pages / dashboards ---------- */
+function newPage(){const n=prompt('Page name');if(!n)return;const p={id:uid(),name:n,widgets:[]};app().pages.push(p);save();go({sec:'page',id:p.id})}
+const PERIODS={day:['today','yesterday'],week:['this week','last week'],month:['this month','last month'],year:['this year','last year']};
+// A KPI's value: filtered records, optionally limited to this period (by a date field) and compared with the last one.
+function kpiValue(a,w){
+  const f=form(a,w.formId);if(!f)return null;
+  let list=(a.records[f.id]||[]).filter(x=>passes(a,f,w.filters,x.data));
+  const out={f,total:list.length};
+  if(w.compare?.dateField&&f.fields.some(x=>x.name===w.compare.dateField)){
+    const inP=(back)=>{const [s,e]=periodRange(w.compare.period||'month',back);return list.filter(x=>{const t=dateMs(x.data[w.compare.dateField]);return t>=s&&t<e})};
+    out.value=agg(inP(0),w);out.prev=agg(inP(1),w);
+    out.change=out.value!=null&&out.prev?((out.value-out.prev)/Math.abs(out.prev))*100:null;
+  } else out.value=agg(list,w);
+  return out}
+function kpiHTML(a,w){
+  const k=kpiValue(a,w);if(!k)return '<div class="muted">This widget’s form was deleted.</div>';
+  const fmt=w.format||(w.agg&&w.agg!=='count'?null:'number'),num=fmtNum(k.value,fmt,k.f,w.aggField);
+  const [cur,prevLabel]=w.compare?.dateField?PERIODS[w.compare.period||'month']:[];
+  const goodUp=w.goal!=='down';
+  const trend=k.change==null?(w.compare?.dateField?`<span class="muted">no data for ${prevLabel}</span>`:'')
+    :`<span style="color:var(${(k.change>=0)===goodUp?'--ok':'--danger'})">${k.change>=0?'▲':'▼'} ${Math.abs(k.change).toLocaleString(undefined,{maximumFractionDigits:1})}%</span> <span class="muted">vs ${prevLabel} (${fmtNum(k.prev,fmt,k.f,w.aggField)})</span>`;
+  const tgt=+w.target>0&&k.value!=null?Math.max(0,Math.min(100,k.value/+w.target*100)):null;
+  const r=w.reportId&&a.reports.find(x=>x.id===w.reportId);
+  return `<div class="kpi" ${r?`style="cursor:pointer" onclick="V.qf=null;go({sec:'report',id:'${r.id}'})" title="Open ${esc(r.name)}"`:''}>
+    <span class="muted">${esc(w.label||aggLabel(w,k.f))}${cur?` · ${cur}`:''}</span><b>${num}</b>
+    ${trend?`<div style="font-size:13px">${trend}</div>`:''}
+    ${tgt!=null?`<div style="margin-top:8px"><div style="height:6px;background:var(--line);border-radius:3px"><div class="bar" style="height:6px;width:${tgt}%"></div></div><div class="muted" style="font-size:12px;margin-top:3px">${Math.round(k.value/+w.target*100)}% of target ${fmtNum(+w.target,fmt,k.f,w.aggField)}</div></div>`:''}
+    <span class="muted" style="font-size:12px">${esc(k.f.name)}${condsOf(w.filters)?.rules.length?' · '+esc(describeConds(a,k.f,w.filters)):''}</span></div>`}
+function renderPage(){const a=app(),p=a.pages.find(x=>x.id===V.id);if(!p)return '<div class="card muted">Page not found.</div>';
+  const b=canBuild();
+  return `<div class="top"><h1>${esc(p.name)}</h1>${b?`<button onclick="widgetModal()">+ Add widget</button><button class="danger" onclick="delPage()">Delete page</button>`:''}</div>
+  <div class="grid">${p.widgets.map((w,i)=>{let body='';
+    if(w.type==='kpi')body=kpiHTML(a,w);
+    if(w.type==='report'){const r=a.reports.find(x=>x.id===w.reportId);if(r){const [f,list]=rows(a,{...r,id:'_w'+i});body=`<b>${esc(r.name)}</b><div style="margin-top:8px">${r.type==='chart'?chart(a,f,list,r):`${list.length} records · <a href="#" onclick="V.qf=null;go({sec:'report',id:'${r.id}'});return false">open</a>`}</div>`}else body='<div class="muted">This widget’s report was deleted.</div>'}
+    if(w.type==='text')body=`<div>${esc(w.text).replace(/\n/g,'<br>')}</div>`;
+    return `<div class="card" style="${w.type==='report'?'grid-column:1/-1':''}">${body}${b?`<div class="row" style="justify-content:flex-end;margin-top:8px">
+      <button class="sm" ${i?'':'disabled'} onclick="moveWidget(${i},-1)" title="Move earlier">↑</button><button class="sm" ${i<p.widgets.length-1?'':'disabled'} onclick="moveWidget(${i},1)" title="Move later">↓</button>
+      <button class="sm" onclick="widgetModal(${i})">Edit</button><button class="sm danger" onclick="delWidget(${i})">Remove</button></div>`:''}</div>`}).join('')||'<div class="card muted">Empty page. Add KPI, chart or text widgets.</div>'}</div>`}
+let KW=null,KWI=null; // widget being edited, and its index (null = new)
+function widgetModal(i){const a=app(),p=a.pages.find(x=>x.id===V.id);if(!a.forms.length)return toast('Create a form first');
+  KWI=i??null;KW=i!=null?JSON.parse(JSON.stringify(p.widgets[i])):{type:'kpi',label:'',formId:a.forms[0].id,agg:'count'};
+  KW.filters=condsOf(KW.filters)||{match:'all',rules:[]};wDraw()}
+function wDraw(){const a=app(),w=KW,f=form(a,w.formId)||a.forms[0];
+  const opts=(sel,fs)=>fs.map(x=>`<option value="${x.name}" ${x.name===sel?'selected':''}>${esc(x.label)}</option>`).join('');
+  const nums=f.fields.filter(x=>NUMF.includes(x.type)),dates=f.fields.filter(x=>ftype(x)==='date');
+  let body='';
+  if(w.type==='kpi'){const k=kpiValue(a,w);
+    body=`<label class="f"><span>Label</span><input value="${esc(w.label||'')}" placeholder="${esc(aggLabel(w,f))}" onchange="KW.label=this.value"></label>
+    <label class="f"><span>Form</span><select onchange="Object.assign(KW,{formId:this.value,aggField:'',filters:{match:'all',rules:[]},compare:null});wDraw()">${a.forms.map(o=>`<option value="${o.id}" ${o.id===w.formId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+    <div class="row f"><span>Show</span><select style="width:auto" onchange="KW.agg=this.value;wDraw()">${AGGS.map(([k,l])=>`<option value="${k}" ${k===(w.agg||'count')?'selected':''}>${l}</option>`).join('')}</select>
+      ${w.agg&&w.agg!=='count'?`of <select style="width:auto" onchange="KW.aggField=this.value;wDraw()"><option value="">—</option>${opts(w.aggField,nums)}</select>`:'of records'}</div>
+    <div class="f"><span style="font-weight:600">Only count records where</span>${filterEd('KW.filters',w.filters,a,f,'wDraw')}</div>
+    <div class="row f"><span>Compare periods by</span><select style="width:auto" onchange="KW.compare=this.value?{dateField:this.value,period:KW.compare?.period||'month'}:null;wDraw()"><option value="">— (all time)</option>${opts(w.compare?.dateField,dates)}</select>
+      ${w.compare?.dateField?`<select style="width:auto" onchange="KW.compare.period=this.value;wDraw()">${Object.entries(PERIODS).map(([k,[c,p]])=>`<option value="${k}" ${k===(w.compare.period||'month')?'selected':''}>${c} vs ${p}</option>`).join('')}</select>
+        <select style="width:auto" onchange="KW.goal=this.value"><option value="up">higher is better</option><option value="down" ${w.goal==='down'?'selected':''}>lower is better</option></select>`:''}
+      ${dates.length?'':'<span class="muted">(this form has no date field)</span>'}</div>
+    <div class="row f"><span>Target</span><input type="number" style="width:140px" value="${esc(w.target??'')}" placeholder="optional" onchange="KW.target=this.value===''?null:+this.value;wDraw()">
+      <span style="margin-left:12px">Format</span><select style="width:auto" onchange="KW.format=this.value||null;wDraw()"><option value="">automatic</option>${[['number','Number'],['currency','Currency (₹)'],['percent','Percent']].map(([k,l])=>`<option value="${k}" ${k===w.format?'selected':''}>${l}</option>`).join('')}</select></div>
+    <label class="f"><span>Clicking it opens</span><select onchange="KW.reportId=this.value||null"><option value="">— nothing</option>${a.reports.filter(r=>r.formId===w.formId).map(r=>`<option value="${r.id}" ${r.id===w.reportId?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
+    <div class="card" style="padding:12px;margin-bottom:12px"><div class="muted" style="margin-bottom:6px">Preview</div>${k?kpiHTML(a,{...w,reportId:null}):''}</div>`}
+  else if(w.type==='report')body=`<label class="f"><span>Report</span><select onchange="KW.reportId=this.value">${a.reports.map(r=>`<option value="${r.id}" ${r.id===w.reportId?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>`;
+  else body=`<label class="f"><span>Text</span><textarea onchange="KW.text=this.value">${esc(w.text||'')}</textarea></label>`;
+  modal(`<h3>${KWI!=null?'Edit':'Add'} widget</h3>
+    <label class="f"><span>Type</span><select onchange="KW.type=this.value;if(KW.type==='report'&&!KW.reportId)KW.reportId=app().reports[0]?.id;wDraw()"><option value="kpi">KPI number</option><option value="report" ${w.type==='report'?'selected':''}>Report / chart</option><option value="text" ${w.type==='text'?'selected':''}>Text</option></select></label>
+    ${body}<div class="row"><button class="primary" onclick="saveWidget()">${KWI!=null?'Save':'Add'}</button><button onclick="closeModal()">Cancel</button></div>`)}
+function saveWidget(){const p=app().pages.find(x=>x.id===V.id),w=KW;
+  if(w.type==='kpi'&&w.agg&&w.agg!=='count'&&!w.aggField)return toast('Pick the number field to measure');
+  if(w.type==='report'&&!w.reportId)return toast('Pick a report');
+  if(w.type==='kpi'&&!condsOf(w.filters)?.rules.length)delete w.filters;
+  if(KWI!=null)p.widgets[KWI]=w;else p.widgets.push(w);save();closeModal();render()}
+function moveWidget(i,d){const p=app().pages.find(x=>x.id===V.id);const j=i+d;if(j<0||j>=p.widgets.length)return;[p.widgets[i],p.widgets[j]]=[p.widgets[j],p.widgets[i]];save();render()}
+function delWidget(i){const p=app().pages.find(x=>x.id===V.id);p.widgets.splice(i,1);save();render()}
+function delPage(){if(!confirm('Delete page?'))return;const a=app();a.pages=a.pages.filter(p=>p.id!==V.id);save();go({sec:'forms',id:null})}
+
+/* ---------- settings ---------- */
+function renderSettings(){const a=app();
+  return `<div class="top"><h1>App settings</h1></div><div class="card" style="max-width:560px">
+  <label class="f"><span>App name</span><input value="${esc(a.name)}" onchange="app().name=this.value;save();render()"></label>
+  <div class="row"><button onclick="download(app().name+'.json',JSON.stringify(app(),null,2),'application/json')">Export app (JSON)</button>
+  <button class="danger" onclick="if(confirm('Delete all records in every form?')){Object.keys(app().records).forEach(k=>app().records[k]=[]);save();toast('Data cleared')}">Clear all data</button></div>
+  <p class="muted">${API?'Saved to the AppForge server (SQLite database). No sign-in.':'Stored in this browser only (open via <code>node server.js</code> to use the database). Export the app to back it up.'}</p>
+  ${API?`<h3>REST API</h3><p class="muted">Base: <code>${esc(location.origin)}/api/apps/${a.id}/forms/{form}/records</code> — GET (list, <code>?limit=&amp;offset=</code>), POST (create), GET/PATCH/DELETE <code>/{recordId}</code>. Body: <code>{"data":{...}}</code>. Server validates mandatory fields and computes formulas.</p>
+  <table><tr><th>Form</th><th>Id</th></tr>${a.forms.map(f=>`<tr><td>${esc(f.name)}</td><td><code>${f.id}</code></td></tr>`).join('')}</table>`:''}
+  <label class="row f"><span>Theme</span><select style="width:auto" onchange="setTheme(this.value)">${['system','light','dark'].map(t=>`<option ${(localStorageGet('appforge.theme')||'system')===t?'selected':''}>${t}</option>`).join('')}</select></label></div>`}
+function localStorageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function setTheme(t){try{localStorage.setItem('appforge.theme',t)}catch(e){}applyTheme(t)}
+function applyTheme(t){if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
+applyTheme(localStorageGet('appforge.theme'));
+
+/* ---------- modal ---------- */
+function modal(h){closeModal();const m=document.createElement('div');m.className='modal';m.id='modal';m.innerHTML=`<div class="card">${h}</div>`;m.onclick=e=>{if(e.target===m)closeModal()};document.body.appendChild(m)}
+function closeModal(){document.getElementById('modal')?.remove()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* ---------- render ---------- */
+function render(){
+  if(API&&!ME)return renderAuth(false);
+  if(V.appId&&!app())V={appId:null,sec:'home'};
+  if(!V.appId&&V.sec==='users'&&ME?.role!=='admin')V.sec='home';
+  renderSide();
+  const m=document.getElementById('main');
+  if(!V.appId)return m.innerHTML=V.sec==='users'?renderUsers():V.sec==='account'&&ME?renderAccount():V.sec==='inbox'&&ME?renderInbox():V.sec==='email'&&ME?.role==='admin'?renderEmail():renderHome();
+  const a=app();
+  if(V.sec==='entry'&&!form(a,V.id))V.sec='forms';
+  if(!canBuild()&&['forms','workflows','settings','approvals','portal'].includes(V.sec)){ // User role: no build screens
+    if(!a.forms[0])return m.innerHTML='<div class="card muted">This app has no forms yet.</div>';
+    V.sec='entry';V.id=a.forms[0].id;renderSide();
+  }
+  m.innerHTML=({forms:renderBuilder,entry:renderEntry,report:renderReport,workflows:renderWorkflows,approvals:renderApprovals,portal:renderPortalSettings,page:renderPage,settings:renderSettings}[V.sec]||renderBuilder)();
+}
+/* ---------- password reset ---------- */
+const resetToken=()=>new URLSearchParams(location.search).get('reset');
+const authCard=(inner,portal)=>`<div class="card" style="max-width:380px;margin:8vh auto"><div class="brand" style="margin-bottom:10px"><i></i>${esc(portal?PT.info?.title||'Portal':'AppForge')}</div>${inner}</div>`;
+const backToSignIn=portal=>`<p class="muted"><a href="#" onclick="${portal?'renderPortal()':'renderAuth(false)'};return false">Back to sign in</a></p>`;
+function renderForgot(portal){
+  if(!portal)document.getElementById('side').innerHTML='';
+  document.getElementById('main').innerHTML=authCard(`<h3 style="margin-top:0">Reset your password</h3>
+    <p class="muted">Enter your account’s email. If it exists, we’ll send a link to choose a new password.</p>
+    <form onsubmit="forgotSubmit(event,${portal})"><label class="f"><span>Email</span><input name="email" type="email" required autocomplete="username"></label>
+    <button class="primary" style="width:100%">Send reset link</button><p class="req" id="fErr"></p></form>${backToSignIn(portal)}`,portal)}
+async function forgotSubmit(e,portal){e.preventDefault();const email=String(new FormData(e.target).get('email'));
+  try{const r=await fetch('/api/forgot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    if(!r.ok)throw new Error((await r.json()).error);
+    document.getElementById('main').innerHTML=authCard(`<h3 style="margin-top:0">Check your email</h3><p>If an account exists for <b>${esc(email)}</b>, a reset link is on its way. It works for 1 hour.</p>
+      <p class="muted">No email? Check spam, or ask an admin to reset your password.</p>${backToSignIn(portal)}`,portal)}
+  catch(err){document.getElementById('fErr').textContent=err.message}}
+function renderReset(portal){
+  if(!portal)document.getElementById('side').innerHTML='';
+  document.getElementById('main').innerHTML=authCard(`<h3 style="margin-top:0">Choose a new password</h3>
+    <form onsubmit="resetSubmit(event,${portal})"><label class="f"><span>New password</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label class="f"><span>Repeat it</span><input name="again" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="primary" style="width:100%">Set password and sign in</button><p class="req" id="rErr"></p></form>`,portal)}
+async function resetSubmit(e,portal){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(d.password!==d.again){document.getElementById('rErr').textContent='The two passwords don’t match.';return}
+  try{const r=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:resetToken(),password:d.password})});
+    if(!r.ok)throw new Error((await r.json()).error);
+    history.replaceState(null,'',location.pathname); // drop the token from the address bar
+    toast('Password changed – you’re signed in');if(portal)await portalData();else await load()}
+  catch(err){document.getElementById('rErr').textContent=err.message}}
+
+/* ---------- admin: email settings and log ---------- */
+let MAILINFO=null;
+async function loadEmail(){try{MAILINFO=await call('GET','api/email');render()}catch(e){toast(e.message)}}
+const MAILST={sent:['✓','--ok'],queued:['…','--muted'],failed:['✗','--danger'],logged:['○','--muted']};
+function renderEmail(){
+  if(!MAILINFO){loadEmail();return '<div class="muted">Loading…</div>'}
+  const M=MAILINFO;
+  return `<div class="top"><h1>Email</h1><button onclick="MAILINFO=null;render()">Refresh</button><button class="primary" onclick="testEmail()">Send me a test email</button></div>
+  <div class="card" style="max-width:720px">${M.configured
+    ?`<b style="color:var(--ok)">Sending is set up.</b><p class="muted">Server ${esc(M.host)} · from ${esc(M.from)} · links point to ${esc(M.appUrl)}</p>`
+    :`<b>Email isn’t set up yet</b> – emails are queued and listed below as “logged”, but not sent.
+      <p class="muted">To send them, set these when starting the server, then restart it: <code>SMTP_HOST</code>, <code>SMTP_PORT</code> (587, or 465 with <code>SMTP_SECURE=true</code>), <code>SMTP_USER</code>, <code>SMTP_PASS</code>, <code>MAIL_FROM</code>, and <code>APP_URL</code> (the address people use to open AppForge, for links in emails).</p>`}</div>
+  <h3 style="margin:20px 0 8px">Recent emails</h3>
+  <div class="card tablewrap">${M.log.length?`<table><thead><tr><th>When</th><th>To</th><th>Subject</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>${M.log.map(e=>{const [i,c]=MAILST[e.status]||['',''];return `<tr>
+    <td style="white-space:nowrap">${new Date(e.created_at).toLocaleString()}</td><td>${esc(e.to_addr)}</td>
+    <td>${esc(e.subject)}${e.text?`<details><summary class="muted">message</summary><pre style="white-space:pre-wrap;font:inherit;margin:4px 0">${esc(e.text)}</pre></details>`:''}</td>
+    <td>${esc(e.kind)}${e.app?`<div class="muted">${esc(e.app)}</div>`:''}</td>
+    <td style="color:var(${c})">${i} ${esc(e.status)}${e.error?`<div class="muted">${esc(e.error)}</div>`:''}</td>
+    <td>${['failed','logged'].includes(e.status)&&e.kind!=='reset'?`<button class="sm" onclick="retryEmail(${e.id})">${e.status==='logged'?'Send':'Retry'}</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<span class="muted">No emails yet.</span>'}</div>`}
+async function testEmail(){try{const r=await call('POST','api/email/test');toast('Test email queued to '+r.to);setTimeout(loadEmail,1500)}catch(e){toast(e.message)}}
+async function retryEmail(id){try{await call('POST','api/email/'+id+'/retry');toast('Queued again');setTimeout(loadEmail,1500)}catch(e){toast(e.message)}}
+
+/* ---------- customer portal: settings (builder) ---------- */
+function renderPortalSettings(){const a=app();
+  if(!API)return `<div class="top"><h1>Customer portal</h1></div><div class="card muted">The customer portal needs the server (run <code>node server.js</code>).</div>`;
+  const P=a.portal=a.portal||{enabled:false,title:a.name,welcome:'',allowSignup:true,forms:[]};
+  const url=location.origin+'/portal/'+a.id;
+  const pf=fid=>P.forms.find(x=>x.formId===fid);
+  return `<div class="top"><h1>Customer portal</h1>${P.enabled?`<a href="${esc(url)}" target="_blank" rel="noopener"><button class="primary">Open portal</button></a>`:''}</div>
+  <p class="muted" style="margin-top:-8px">A separate sign-in page for customers, vendors or partners. They only see the forms you choose, and only their own records.</p>
+  <div class="card" style="max-width:720px">
+    <label class="row f"><input type="checkbox" ${P.enabled?'checked':''} onchange="portalSet('enabled',this.checked)"> <b>Portal enabled</b></label>
+    ${P.enabled?`<p>Portal link: <code style="word-break:break-all">${esc(url)}</code></p>`:''}
+    <label class="f"><span>Title</span><input value="${esc(P.title)}" onchange="portalSet('title',this.value)"></label>
+    <label class="f"><span>Welcome text (shown on the sign-in page)</span><textarea onchange="portalSet('welcome',this.value)">${esc(P.welcome)}</textarea></label>
+    <label class="row f"><input type="checkbox" ${P.allowSignup?'checked':''} onchange="portalSet('allowSignup',this.checked)"> Let customers create their own account <span class="muted">(otherwise an admin adds them as Portal users)</span></label></div>
+  <h3 style="margin:20px 0 8px">Forms in the portal</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${a.forms.map(f=>{const c=pf(f.id),emails=f.fields.filter(x=>x.type==='email');
+    const vis=c?f.fields.filter(x=>x.type!=='lookup'&&x.name!==c.owner&&(!c.fields?.length||c.fields.includes(x.name))):[];
+    const hiddenReq=c?f.fields.filter(x=>x.required&&x.type!=='formula'&&(!vis.includes(x)||(c.readonly||[]).includes(x.name))&&!(x.default??'')&&x.name!==c.owner):[];
+    return `<div class="card"><label class="row"><input type="checkbox" ${c?'checked':''} onchange="portalForm('${f.id}',this.checked)"> <b>${esc(f.name)}</b></label>
+    ${c?`<div style="margin-top:8px">
+      <label class="row"><input type="checkbox" ${c.canCreate?'checked':''} onchange="portalPF('${f.id}','canCreate',this.checked)"> Customers can submit new records</label>
+      <label class="row"><input type="checkbox" ${c.canView?'checked':''} onchange="portalPF('${f.id}','canView',this.checked)"> Customers can see their records</label>
+      <label class="row"><input type="checkbox" ${c.canEdit?'checked':''} ${c.canView?'':'disabled'} onchange="portalPF('${f.id}','canEdit',this.checked)"> …and edit them</label>
+      <label class="f" style="margin-top:8px"><span>A record belongs to a customer when</span><select onchange="portalPF('${f.id}','owner',this.value)">
+        <option value="creator">they submitted it</option>${emails.map(x=>`<option value="${x.name}" ${c.owner===x.name?'selected':''}>its “${esc(x.label)}” field matches their email</option>`).join('')}</select></label>
+      <div class="f"><span style="font-weight:600">Fields customers see</span> <span class="muted">(none ticked = all)</span>
+        ${f.fields.filter(x=>x.type!=='lookup'&&x.name!==c.owner).map(x=>`<div class="row"><label class="row" style="flex:1"><input type="checkbox" ${c.fields?.includes(x.name)?'checked':''} onchange="portalField('${f.id}','${x.name}',this.checked)"> ${esc(x.label)}</label>
+          ${x.type==='formula'?'<span class="muted">read-only</span>':`<label class="row muted"><input type="checkbox" ${(c.readonly||[]).includes(x.name)?'checked':''} onchange="portalRO('${f.id}','${x.name}',this.checked)"> read-only</label>`}</div>`).join('')}
+        ${f.fields.some(x=>x.type==='lookup')?'<div class="muted">Lookup fields are never shown in the portal.</div>':''}</div>
+      ${hiddenReq.length&&c.canCreate?`<div class="req">Mandatory but hidden or read-only without a default: ${hiddenReq.map(x=>esc(x.label)).join(', ')}. Customers can't submit until you show these or give them defaults.</div>`:''}
+    </div>`:''}</div>`}).join('')||'<div class="card muted">No forms yet.</div>'}</div>`}
+function portalSet(k,v){app().portal[k]=v;save();render()}
+function portalForm(fid,on){const P=app().portal;if(on)P.forms.push({formId:fid,canCreate:true,canView:true,canEdit:false,owner:'creator',fields:[]});else P.forms=P.forms.filter(x=>x.formId!==fid);save();render()}
+function portalPF(fid,k,v){const c=app().portal.forms.find(x=>x.formId===fid);c[k]=v;if(k==='canView'&&!v)c.canEdit=false;if(k==='owner')c.fields=(c.fields||[]).filter(n=>n!==v);save();render()}
+function portalRO(fid,name,on){const c=app().portal.forms.find(x=>x.formId===fid);c.readonly=(c.readonly||[]).filter(n=>n!==name);if(on)c.readonly.push(name);save();render()}
+function portalField(fid,name,on){const c=app().portal.forms.find(x=>x.formId===fid);c.fields=(c.fields||[]).filter(n=>n!==name);if(on)c.fields.push(name);save();render()}
+
+/* ---------- customer portal: the page customers use (/portal/:appId) ---------- */
+const PT={appId:null,info:null,data:null,denied:null,tab:null,mode:'login'};
+const STUB={forms:[],records:{}}; // portal forms have no lookups, so display/inputFor never need app data
+async function pfetch(method,url,body){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  const t=await r.text();const j=t?JSON.parse(t):null;if(!r.ok){const e=new Error(j?.error||'Error '+r.status);e.status=r.status;throw e}return j}
+const pmain=h=>document.getElementById('main').innerHTML=h;
+async function portalLoad(){
+  document.querySelector('.app').style.gridTemplateColumns='1fr';document.getElementById('side').style.display='none';
+  if(resetToken()){PT.appId=decodeURIComponent(location.pathname.split('/')[2]||'');try{PT.info=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/info`)}catch(e){}return renderReset(true)}
+  PT.appId=decodeURIComponent(location.pathname.split('/')[2]||'');
+  try{PT.info=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/info`)}
+  catch(e){return pmain('<div class="card" style="max-width:420px;margin:10vh auto"><b>This portal isn’t available.</b><p class="muted">Check the link, or contact the business that sent it.</p></div>')}
+  document.title=PT.info.title;await portalData();
+}
+async function portalData(){PT.denied=null;
+  try{PT.data=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/data`);
+    if(!PT.tab||!PT.data.forms.some(f=>PT.tab.endsWith(f.id))){const f=PT.data.forms[0];PT.tab=f?(f.canView&&f.records.length?'list:':f.canCreate?'new:':'list:')+f.id:null}}
+  catch(e){PT.data=null;if(e.status===403)PT.denied=e.message}
+  renderPortal()}
+function renderPortal(){const I=PT.info,D=PT.data;
+  const head=`<div class="row" style="justify-content:space-between;margin-bottom:18px"><div class="brand"><i></i>${esc(I.title)}</div>
+    ${D||PT.denied?`<div class="row"><span class="muted">${esc(D?.me.name||'')}</span><button onclick="portalLogout()">Sign out</button></div>`:''}</div>`;
+  if(PT.denied)return pmain(`<div style="max-width:900px;margin:0 auto">${head}<div class="card">${esc(PT.denied)}</div></div>`);
+  if(!D){const su=PT.mode==='signup'&&I.allowSignup;
+    return pmain(`<div style="max-width:420px;margin:6vh auto">${head}<div class="card">
+      ${I.welcome?`<p>${esc(I.welcome).replace(/\n/g,'<br>')}</p>`:''}
+      <h3 style="margin-top:0">${su?'Create your account':'Sign in'}</h3>
+      <form onsubmit="portalAuth(event,${su})">
+        ${su?'<label class="f"><span>Your name</span><input name="name" required autocomplete="name"></label>':''}
+        <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="username"></label>
+        <label class="f"><span>Password</span><input name="password" type="password" required minlength="${su?8:1}" autocomplete="${su?'new-password':'current-password'}"></label>
+        <button class="primary" style="width:100%">${su?'Create account':'Sign in'}</button><p class="req" id="pErr"></p></form>
+      ${su?'':'<p class="muted"><a href="#" onclick="renderForgot(true);return false">Forgot password?</a></p>'}
+      ${I.allowSignup?`<p class="muted">${su?'Already have an account?':'New here?'} <a href="#" onclick="PT.mode='${su?'login':'signup'}';renderPortal();return false">${su?'Sign in':'Create an account'}</a></p>`:''}</div></div>`)}
+  const tabs=D.forms.flatMap(f=>[f.canCreate&&['new:'+f.id,'New '+f.name],f.canView&&['list:'+f.id,'My '+f.name+` (${f.records.length})`]]).filter(Boolean);
+  const [kind,fid]=(PT.tab||'').split(':'),f=D.forms.find(x=>x.id===fid);
+  let body='<div class="card muted">Nothing is available in this portal yet.</div>';
+  if(f&&kind==='new')body=`<div class="card" style="max-width:640px"><form id="pform" onsubmit="portalSubmit(event,'${f.id}')">
+    ${f.fields.filter(x=>!x.readonly).map(x=>`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${inputFor(STUB,x,x.default??'')}</label>`).join('')}
+    <button class="primary">Submit</button></form></div>`;
+  if(f&&kind==='list'){const ap=f.records.some(r=>r.approval);
+    body=`<div class="card tablewrap">${f.records.length?`<table><thead><tr><th>Submitted</th>${f.fields.map(x=>`<th>${esc(x.label)}</th>`).join('')}${ap?'<th>Status</th>':''}${f.canEdit?'<th></th>':''}</tr></thead><tbody>
+      ${f.records.map(r=>`<tr><td style="white-space:nowrap">${new Date(r.createdAt).toLocaleDateString()}</td>${f.fields.map(x=>`<td>${display(STUB,x,r.data[x.name])}</td>`).join('')}${ap?`<td>${apBadge(r.approval)}</td>`:''}
+      ${f.canEdit?`<td><button class="sm" onclick="portalEdit('${f.id}','${r.id}')">Edit</button></td>`:''}</tr>`).join('')}</tbody></table>`:'<span class="muted">You have no records here yet.</span>'}</div>`}
+  pmain(`<div style="max-width:1000px;margin:0 auto">${head}
+    <div class="row" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button class="${k===PT.tab?'primary':''}" onclick="PT.tab='${k}';renderPortal()">${esc(l)}</button>`).join('')}</div>${body}</div>`)}
+async function portalAuth(e,signup){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  try{await pfetch('POST',signup?`/api/portal/${encodeURIComponent(PT.appId)}/signup`:'/api/login',d);await portalData()}
+  catch(err){document.getElementById('pErr').textContent=err.message}}
+async function portalLogout(){try{await pfetch('POST','/api/logout')}catch(e){}PT.data=null;PT.denied=null;PT.tab=null;PT.mode='login';renderPortal()}
+const pEditable=f=>({...f,fields:f.fields.filter(x=>!x.readonly)}); // what readForm/validate should look at
+async function portalSubmit(e,fid){e.preventDefault();const f=pEditable(PT.data.forms.find(x=>x.id===fid));const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
+  try{const r=await pfetch('POST',`/api/portal/${encodeURIComponent(PT.appId)}/forms/${fid}/records`,{data:d});
+    toast(r.messages.length?r.messages.join(' · '):'Submitted – thank you!');if(f.canView)PT.tab='list:'+fid;await portalData()}catch(err){toast(err.message)}}
+function portalEdit(fid,rid){const f=PT.data.forms.find(x=>x.id===fid),r=f.records.find(x=>x.id===rid);
+  modal(`<h3>Edit</h3><form onsubmit="portalSave(event,'${fid}','${rid}')">${f.fields.map(x=>x.readonly
+    ?`<div class="f"><span style="font-weight:600;display:block">${esc(x.label)}</span>${display(STUB,x,r.data[x.name])||'<span class="muted">–</span>'}</div>`
+    :`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${inputFor(STUB,x,r.data[x.name]??'')}</label>`).join('')}
+  <div class="row"><button class="primary">Save</button><button type="button" onclick="closeModal()">Cancel</button></div></form>`)}
+async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.data.forms.find(x=>x.id===fid));const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
+  try{const r=await pfetch('PATCH',`/api/portal/${encodeURIComponent(PT.appId)}/forms/${fid}/records/${rid}`,{data:d});closeModal();
+    toast(r.messages.length?r.messages.join(' · '):'Saved');await portalData()}catch(err){toast(err.message)}}
+
+if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();
+</script>
+</body>
+</html>
