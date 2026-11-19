@@ -47,8 +47,8 @@ main{padding:20px;min-width:0}
 .fld.sel{border-color:var(--accent);border-style:solid}
 .fld .tag{font-size:11px;color:var(--muted);float:right}
 .drop{border:2px dashed var(--accent);background:var(--accent-soft)}
-label.f{display:block;margin-bottom:12px}
-label.f>span{display:block;font-weight:600;margin-bottom:4px}
+label.f,div.f.fx{display:block;margin-bottom:12px}
+label.f>span,div.f.fx>span{display:block;font-weight:600;margin-bottom:4px}
 .req{color:var(--danger)}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -63,6 +63,8 @@ th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transf
 .toast.on{opacity:1}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}
+.rt h2,.rt h3,.rt h4,.rte-ed h3{margin:6px 0}.rt p,.rte-ed p{margin:4px 0}.rt ul,.rt ol,.rte-ed ul,.rte-ed ol{margin:4px 0;padding-left:22px}.rt blockquote{border-left:3px solid var(--line);margin:4px 0;padding-left:10px}
+.subf table input,.subf table select{padding:5px 7px}
 code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
   .builder{grid-template-columns:1fr}main{padding:16px}}
@@ -116,7 +118,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <main id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
-<script src="/static/formula.js"></script>
+<script src="/static/formula.js"></script><script src="/static/richtext.js"></script>
 <script>
 /* ---------- storage ---------- */
 const KEY='appforge.v1';
@@ -424,7 +426,7 @@ function renderBuilder(){
 }
 function addField(t,at){const a=app(),f=form(a,V.id);const label=TYPES[t];let name=ident(label),n=1;while(f.fields.some(x=>x.name===name))name=ident(label)+'_'+(++n);
   const x={id:uid(),type:t,label,name,required:false};if(['dropdown','radio','multiselect'].includes(t))x.options=['Option 1','Option 2'];
-  if(t==='lookup')x.lookupForm=a.forms.find(o=>o.id!==f.id)?.id||f.id;if(t==='formula')x.formula='';if(t==='rating')x.max=5;
+  if(t==='lookup')x.lookupForm=a.forms.find(o=>o.id!==f.id)?.id||f.id;if(t==='formula')x.formula='';if(t==='rating')x.max=5;if(t==='subform')x.subFields=subformDefaults();
   at==null?f.fields.push(x):f.fields.splice(at,0,x);save();go({sel:x.id})}
 function dropField(e){e.preventDefault();const f=form(app(),V.id);const t=e.dataTransfer.getData('t'),m=e.dataTransfer.getData('m');
   const els=[...document.querySelectorAll('#canvas .fld')];let at=els.findIndex(el=>e.clientY<el.getBoundingClientRect().top+el.offsetHeight/2);if(at<0)at=f.fields.length;
@@ -434,8 +436,9 @@ function propsPanel(a,f,x){
   let h=`<b>${TYPES[x.type]} field</b>
   <label class="f"><span>Label</span><input value="${esc(x.label)}" ${set('label')}></label>
   <label class="f"><span>Field link name</span><input value="${esc(x.name)}" ${set('name')}><small class="muted">Used in formulas & scripts</small></label>`;
-  if(x.type!=='formula')h+=`<label class="row f"><input type="checkbox" ${x.required?'checked':''} ${set('required')}> Mandatory</label>
-  <label class="f"><span>Default value</span><input value="${esc(x.default||'')}" ${set('default')}></label>`;
+  if(x.type!=='formula')h+=`<label class="row f"><input type="checkbox" ${x.required?'checked':''} ${set('required')}> Mandatory</label>`;
+  if(x.type!=='formula'&&!window.EXTF?.has(x.type))h+=`<label class="f"><span>Default value</span><input value="${esc(x.default||'')}" ${set('default')}></label>`;
+  if(x.type==='subform')h+=subformProps(x);
   if(x.options)h+=`<label class="f"><span>Choices (one per line)</span><textarea ${set('options')}>${esc(x.options.join('\n'))}</textarea></label>`;
   if(x.type==='lookup')h+=`<label class="f"><span>Look up records from</span><select ${set('lookupForm')}>${a.forms.map(o=>`<option value="${o.id}" ${o.id===x.lookupForm?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>`;
   if(x.type==='formula')h+=`<label class="f"><span>Expression</span><input value="${esc(x.formula)}" placeholder="Qty * Unit_price" ${set('formula')}>
@@ -494,6 +497,7 @@ function dropForm(a,f){
 function recTitle(a,formId,id){if(isBig(a,formId))return bigTitle(formId,id);const f=form(a,formId);const r=(a.records[formId]||[]).find(r=>r.id===id);if(!f||!r)return '';const k=f.fields.find(x=>x.type!=='lookup')?.name;return String(r.data[k]??id)}
 function display(a,x,v){
   if(v==null||v==='')return '';
+  if(window.EXTF?.has(x.type))return fieldDisplay(a,x,v);
   if(x.type==='lookup')return esc(recTitle(a,x.lookupForm,v));
   if(x.type==='checkbox')return v?'✓':'';
   if(x.type==='multiselect')return esc([].concat(v).join(', '));
@@ -540,6 +544,7 @@ function viewForm(a,f){const p=PM(a,f.id);if(!p||(!p.hidden.length&&!p.readonly.
 
 /* ---------- data entry ---------- */
 function inputFor(a,x,v){
+  if(window.EXTF?.has(x.type))return fieldInput(a,x,v);   // file, image, subform, rich text, signature, address (#34)
   const n=`name="${esc(x.name)}"`;
   switch(x.type){
     case 'textarea':return `<textarea ${n}>${esc(v)}</textarea>`;
@@ -560,13 +565,17 @@ function inputFor(a,x,v){
     default:return `<input ${n} value="${esc(v)}">`;
   }
 }
+// One field in a form. Composite widgets (#34) contain buttons, so they can't sit inside a <label>: a click anywhere in
+// a label is passed on to its first button or input (e.g. finishing a signature stroke would press "Clear").
+function fieldBox(x,inner){const t=`${esc(x.label)}${x.required?' <span class="req">*</span>':''}`;
+  return window.EXTF?.has(x.type)?`<div class="f fx" role="group" aria-label="${esc(x.label)}"><span>${t}</span>${inner}</div>`:`<label class="f"><span>${t}</span>${inner}</label>`}
 function formHTML(a,f,data,editId,readOnly){f=viewForm(a,f);
-  if(readOnly)return `<div>${f.fields.map(x=>`<div class="f"><span class="muted">${esc(x.label)}</span><div>${display(a,x,data[x.name])}</div></div>`).join('')}</div>`;
+  if(readOnly)return `<div>${f.fields.map(x=>`<div class="f"><span class="muted">${esc(x.label)}</span><div>${window.EXTF?.has(x.type)?fieldDisplay(a,x,data[x.name],true):display(a,x,data[x.name])}</div></div>`).join('')}</div>`;
   return `<form id="entry" onsubmit="submitEntry(event,'${f.id}',${editId?`'${editId}'`:null})">
-    ${f.fields.map(x=>`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${x._ro?inputFor(a,x,data[x.name]??(editId?'':x.default??'')).replace(/^<(input|select|textarea)/,'<$1 disabled'):inputFor(a,x,data[x.name]??(editId?'':x.default??''))}</label>`).join('')}
+    ${f.fields.map(x=>fieldBox(x,x._ro?(window.EXTF?.has(x.type)?fieldDisplay(a,x,data[x.name],true)||'<span class="muted">–</span>':inputFor(a,x,data[x.name]??(editId?'':x.default??'')).replace(/^<(input|select|textarea)/,'<$1 disabled')):inputFor(a,x,data[x.name]??(editId?'':x.default??'')))).join('')}
     <div class="row"><button class="primary">${editId?'Update':'Submit'}</button><button type="reset">Reset</button></div></form>`;
 }
-function readForm(f,el){const d={};f.fields.forEach(x=>{if(x.type==='formula'||x._ro)return;const els=el.querySelectorAll(`[name="${CSS.escape(x.name)}"]`);
+function readForm(f,el){const d={};f.fields.forEach(x=>{if(x.type==='formula'||x._ro)return;if(window.EXTF?.has(x.type))return d[x.name]=fieldRead(x,el);const els=el.querySelectorAll(`[name="${CSS.escape(x.name)}"]`);
   if(x.type==='checkbox')d[x.name]=els[0].checked;else if(x.type==='radio')d[x.name]=[...els].find(e=>e.checked)?.value||'';
   else if(x.type==='multiselect')d[x.name]=[...els[0].selectedOptions].map(o=>o.value);
   else if(['number','decimal','currency','rating'].includes(x.type))d[x.name]=els[0].value===''?'':Number(els[0].value);else d[x.name]=els[0].value.trim()});return d}
@@ -645,7 +654,7 @@ function ruleOk(a,f,r,data){
     case 'bool':return op==='false'?!v:!!v;
     case 'multi':return [].concat(v||[]).includes(r.value);
     default:{if(['>','<','>=','<='].includes(op)){const n=Number(v),m=Number(r.value);return op==='>'?n>m:op==='<'?n<m:op==='>='?n>=m:n<=m}
-      const s=String(x.type==='lookup'?recTitle(a,x.lookupForm,v):Array.isArray(v)?v.join(', '):v??'').toLowerCase(),w=String(r.value??'').toLowerCase();
+      const s=String(window.EXTF?.has(x.type)?fieldText(x,v):x.type==='lookup'?recTitle(a,x.lookupForm,v):Array.isArray(v)?v.join(', '):v??'').toLowerCase(),w=String(r.value??'').toLowerCase();
       return op==='not contains'?!s.includes(w):op==='='?s===w:op==='!='?s!==w:op==='starts'?s.startsWith(w):s.includes(w)}
   }
 }
@@ -841,7 +850,7 @@ async function showHistory(formId,recId){const a=app(),f=form(a,formId);
 function dupRecord(fid,rid){const a=app();if(isBig(a,fid))return bigDup(a,fid,rid);const r=a.records[fid].find(x=>x.id===rid);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:JSON.parse(JSON.stringify(r.data))});save();render()}
 function delRecord(fid,rid){if(!confirm('Delete this record?'))return;const a=app();if(isBig(a,fid))return bigDelete(a,fid,rid);a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
 function exportCSV(rid){const a=app(),r=a.reports.find(x=>x.id===rid);if(isBig(a,r.formId))return bigExportCSV(a,r);const [f,list]=rows(a,r);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-  const txt=[f.fields.map(x=>q(x.label)).join(','),...list.map(rc=>f.fields.map(x=>q(x.type==='lookup'?recTitle(a,x.lookupForm,rc.data[x.name]):[].concat(rc.data[x.name]??'').join('; '))).join(','))].join('\n');
+  const txt=[f.fields.map(x=>q(x.label)).join(','),...list.map(rc=>f.fields.map(x=>q(window.EXTF?.has(x.type)?fieldText(x,rc.data[x.name]):x.type==='lookup'?recTitle(a,x.lookupForm,rc.data[x.name]):[].concat(rc.data[x.name]??'').join('; '))).join(','))].join('\n');
   download(r.name+'.csv',txt,'text/csv')}
 function parseCSV(t){const out=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c=='"'&&t[i+1]=='"'){cell+='"';i++}else if(c=='"')q=false;else cell+=c}
@@ -850,7 +859,8 @@ function parseCSV(t){const out=[];let row=[],cell='',q=false;for(let i=0;i<t.len
 function importCSV(fid){const i=document.createElement('input');i.type='file';i.accept='.csv';i.onchange=async()=>{const a=app(),f=form(a,fid);
   if(isBig(a,fid))return bigImportCSV(a,f,await i.files[0].text());
   const [hdr,...data]=parseCSV(await i.files[0].text());const map=hdr.map(h=>f.fields.find(x=>x.label===h.trim()||x.name===h.trim()));let n=0;
-  const skipped=[];data.forEach((r,ri)=>{if(!r.some(Boolean))return;const d={};let bad='';map.forEach((x,j)=>{if(!x)return;let v=r[j];if(['number','decimal','currency','rating'].includes(x.type)){if(v!==''&&Number.isNaN(Number(v)))bad=bad||x.label+' must be a number';v=v===''?'':Number(v)}if(x.type==='checkbox')v=/^(true|yes|1|✓)$/i.test(v);if(x.type==='multiselect')v=v?v.split(';').map(s=>s.trim()):[];
+  const skipped=[];data.forEach((r,ri)=>{if(!r.some(Boolean))return;const d={};let bad='';map.forEach((x,j)=>{if(!x)return;let v=r[j];
+    if(window.EXTF?.has(x.type)){if(x.type==='richtext'&&v)d[x.name]='<p>'+esc(v)+'</p>';else if(x.type==='address'&&v)d[x.name]={street:v};return}if(['number','decimal','currency','rating'].includes(x.type)){if(v!==''&&Number.isNaN(Number(v)))bad=bad||x.label+' must be a number';v=v===''?'':Number(v)}if(x.type==='checkbox')v=/^(true|yes|1|✓)$/i.test(v);if(x.type==='multiselect')v=v?v.split(';').map(s=>s.trim()):[];
     if(x.type==='lookup'){const m=(a.records[x.lookupForm]||[]).find(rr=>recTitle(a,x.lookupForm,rr.id)===v);v=m?m.id:''}d[x.name]=v});
     const err=bad||validate(f,d);if(err){skipped.push('row '+(ri+2)+': '+err);return} // rows the server would refuse are skipped, not sent
     evalFormulas(f,d);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d});n++});save();render();
@@ -1273,7 +1283,7 @@ function renderPortal(){const I=PT.info,D=PT.data;
   const [kind,fid]=(PT.tab||'').split(':'),f=D.forms.find(x=>x.id===fid);
   let body='<div class="card muted">Nothing is available in this portal yet.</div>';
   if(f&&kind==='new')body=`<div class="card" style="max-width:640px"><form id="pform" onsubmit="portalSubmit(event,'${f.id}')">
-    ${f.fields.filter(x=>!x.readonly).map(x=>`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${inputFor(STUB,x,x.default??'')}</label>`).join('')}
+    ${f.fields.filter(x=>!x.readonly).map(x=>fieldBox(x,inputFor(STUB,x,x.default??''))).join('')}
     <button class="primary">Submit</button></form></div>`;
   if(f&&kind==='list'){const ap=f.records.some(r=>r.approval);
     body=`<div class="card tablewrap">${f.records.length?`<table><thead><tr><th>Submitted</th>${f.fields.map(x=>`<th>${esc(x.label)}</th>`).join('')}${ap?'<th>Status</th>':''}${f.canEdit?'<th></th>':''}</tr></thead><tbody>
@@ -1292,7 +1302,7 @@ async function portalSubmit(e,fid){e.preventDefault();const f=pEditable(PT.data.
 function portalEdit(fid,rid){const f=PT.data.forms.find(x=>x.id===fid),r=f.records.find(x=>x.id===rid);
   modal(`<h3>Edit</h3><form onsubmit="portalSave(event,'${fid}','${rid}')">${f.fields.map(x=>x.readonly
     ?`<div class="f"><span style="font-weight:600;display:block">${esc(x.label)}</span>${display(STUB,x,r.data[x.name])||'<span class="muted">–</span>'}</div>`
-    :`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${inputFor(STUB,x,r.data[x.name]??'')}</label>`).join('')}
+    :fieldBox(x,inputFor(STUB,x,r.data[x.name]??''))).join('')}
   <div class="row"><button class="primary">Save</button><button type="button" onclick="closeModal()">Cancel</button></div></form>`)}
 async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.data.forms.find(x=>x.id===fid));const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
   try{const r=await pfetch('PATCH',`/api/portal/${encodeURIComponent(PT.appId)}/forms/${fid}/records/${rid}`,{data:d});closeModal();
@@ -1302,7 +1312,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

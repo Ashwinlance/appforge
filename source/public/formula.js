@@ -23,6 +23,9 @@
     ABS: (x) => Math.abs(num(x)), CONCAT: (...a) => a.map(str).join(''), LEN: (t) => str(t).length, UPPER: (t) => str(t).toUpperCase(), LOWER: (t) => str(t).toLowerCase(),
     TRIM: (t) => str(t).trim(), LEFT: (t, n) => str(t).slice(0, num(n)), RIGHT: (t, n) => { const s = str(t); return s.slice(Math.max(0, s.length - num(n))); },
     CONTAINS: (t, p) => str(t).toLowerCase().includes(str(p).toLowerCase()),
+    // Subforms (#34): SUMOF(Items, "Amount") adds up a column of a subform; COUNTOF(Items) counts its rows.
+    SUMOF: (rows, col) => (Array.isArray(rows) ? rows.reduce((t, r) => t + num(r && typeof r === 'object' ? r[str(col)] : 0), 0) : 0),
+    COUNTOF: (rows) => (Array.isArray(rows) ? rows.length : 0),
     TODAY: () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; },
     NOW: () => new Date().toISOString(), DAYS: (a, b) => Math.round((date(b) - date(a)) / 864e5),
     YEAR: (d) => new Date(date(d)).getFullYear(), MONTH: (d) => new Date(date(d)).getMonth() + 1, DAY: (d) => new Date(date(d)).getDate(),

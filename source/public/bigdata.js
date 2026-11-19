@@ -216,7 +216,7 @@
       for (let offset = 0; ; offset += 5000) {
         const d = await call('POST', base(a, f.id) + '/query', { ...body, limit: 5000, offset });
         for (const [fid, m] of Object.entries(d.titles || {})) Object.assign(TITLES[fid] ||= {}, m);
-        for (const rc of d.records) lines.push(f.fields.map((x) => q(x.type === 'lookup' ? recTitle(a, x.lookupForm, rc.data[x.name]) : [].concat(rc.data[x.name] ?? '').join('; '))).join(','));
+        for (const rc of d.records) lines.push(f.fields.map((x) => q(window.EXTF?.has(x.type) ? fieldText(x, rc.data[x.name]) : x.type === 'lookup' ? recTitle(a, x.lookupForm, rc.data[x.name]) : [].concat(rc.data[x.name] ?? '').join('; '))).join(','));
         if (offset + 5000 >= d.total) break;
       }
       download(r.name + '.csv', lines.join('\n'), 'text/csv'); toast(`${(lines.length - 1).toLocaleString()} records exported`);
@@ -228,6 +228,7 @@
     data.forEach((r, ri) => {
       if (!r.some(Boolean)) return; const d = {}; let bad = '';
       map.forEach((x, j) => { if (!x || x.type === 'formula') return; let v = r[j];
+        if (window.EXTF?.has(x.type)) { if (x.type === 'richtext' && v) d[x.name] = '<p>' + esc(v) + '</p>'; else if (x.type === 'address' && v) d[x.name] = { street: v }; return; }
         if (['number', 'decimal', 'currency', 'rating'].includes(x.type)) { if (v !== '' && Number.isNaN(Number(v))) bad = bad || x.label + ' must be a number'; v = v === '' ? '' : Number(v); }
         if (x.type === 'checkbox') v = /^(true|yes|1|✓)$/i.test(v);
         if (x.type === 'multiselect') v = v ? v.split(';').map((s) => s.trim()) : [];

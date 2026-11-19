@@ -38,6 +38,16 @@ Set `APPFORGE_CONFIG` to use a different settings file. Relative paths (`DB`, `D
 | `AUDIT_RETENTION_DAYS` | `365` | Record history and the audit log are kept this long. |
 | `LARGE_FORM_THRESHOLD` | `5000` | A form with more records than this is "large". Its records aren't sent to the browser with the app. Reports, totals, charts, KPIs, search, lookups and CSV export/import for it run on the server, page by page. Tested with 100,000 records: pages load in about 30 ms, filters, totals and charts take under 0.7 s, and search about 1 s. |
 
+## Uploads (file and image fields)
+
+| Setting | Default | What it does |
+|---|---|---|
+| `UPLOAD_MAX_MB` | `10` | Largest file a person can upload. Put a matching limit in your reverse proxy, e.g. nginx `client_max_body_size`. |
+| `UPLOAD_KEEP_UNUSED_MS` | `86400000` (1 day) | Uploads that never got saved into a record are deleted after this long. |
+| `UPLOAD_PURGE_INTERVAL_MS` | `3600000` (1 hour) | How often unused uploads are cleaned up. |
+
+Files are stored in `DATA_DIR/uploads` under random names, and backups include them. A file's type is worked out from its contents, not its name. Images are shown in the page; every other file downloads as an attachment, with a sandboxing Content-Security-Policy.
+
 ## Email
 
 | Setting | Default | What it does |

@@ -295,6 +295,7 @@ const isEmpty = (v) => v === '' || v == null || (Array.isArray(v) && !v.length);
 const SAFE_URL = /^(https?:\/\/|mailto:)/i;
 // Checks and normalises one value for its field type; throws a 400 with a readable message.
 function cleanValue(f, v) {
+  if (ctx.fieldTypes?.has(f.type)) return ctx.cleanFieldValue(f, v);   // file, image, subform, richtext, signature, address (lib/fields.js)
   if (NUMERIC.includes(f.type) && v !== '' && v != null) { v = Number(v); if (Number.isNaN(v)) throw new HttpError(400, `${f.label} must be a number`); }
   if (f.type === 'checkbox') v = v === true || v === 'true';
   if (f.type === 'multiselect') v = [].concat(v ?? []);
@@ -1112,7 +1113,7 @@ async function portalApi(req, res, parts, me) {
       title: p.title || row.name, welcome: p.welcome || '', me: { name: me.name, email: me.email, role: me.role },
       forms: list.map(({ pf, form }) => ({
         id: form.id, name: form.name, canCreate: !!pf.canCreate, canView: !!pf.canView, canEdit: !!(pf.canEdit && pf.canView),
-        fields: visibleFields(form, pf).map((f) => ({ id: f.id, name: f.name, label: f.label, type: f.type, required: f.required, options: f.options, default: f.default, max: f.max, readonly: !editable(f, pf) })),
+        fields: visibleFields(form, pf).map((f) => ({ id: f.id, name: f.name, label: f.label, type: f.type, required: f.required, options: f.options, default: f.default, max: f.max, subFields: f.subFields, readonly: !editable(f, pf) })),
         records: pf.canView ? q.formRecords.all(appId, form.id, 100000, 0).map(recOut).filter((r) => ownsRecord(pf, r, me)).map((r) => portalRec(r, form, pf, def)).reverse() : [],
       })),
     });
@@ -1213,6 +1214,7 @@ ctx.scripting = addModule(require('./lib/scripting'));
 ctx.ops = addModule(require('./lib/ops'));
 ctx.perms = addModule(require('./lib/permissions'));
 ctx.query = addModule(require('./lib/query'));
+addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------
 const page = path.join(__dirname, 'appforge.html');
@@ -1260,6 +1262,8 @@ async function handler(req, res) {
       }
       me = currentUser(req);
       setActor(me);
+      // The app this request is about (field checks such as uploaded files use it, #34)
+      if ((parts[1] === 'apps' || parts[1] === 'portal') && parts[2]) { const st = als.getStore(); if (st) st.appId = parts[2]; }
       for (const m of modules) if (m.handle && await m.handle(req, res, parts, url, me)) return;
       if (parts[1] === 'apps') { if (!me) throw new HttpError(401, 'Not signed in'); return await appsApi(req, res, parts, url, me); }
       if (parts[1] === 'portal') return await portalApi(req, res, parts, me);
