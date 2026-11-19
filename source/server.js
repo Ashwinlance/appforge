@@ -555,7 +555,7 @@ class WorkflowRun {
         this.messages.push(`Workflow "${wf.name}" failed: ${e.message}`);
       }
   }
-  changedRecords() { return [...this.changed.values()].map(({ rec, formId }) => ({ ...rec, formId })); }
+  changedRecords() { return [...this.changed.values()].map(({ rec, formId }) => ({ ...ctx.perms.outRec(this.me, this.def, this.appId, formId, rec), formId })); }
   // Call after COMMIT: webhooks are fire-and-forget and never hold the database transaction open.
   finish() {
     kickMail(); // emails queued during the transaction go out now
@@ -747,11 +747,11 @@ async function appsApi(req, res, parts, url, me) {
   const m = req.method;
   need(me.role !== 'portal', 'Portal accounts can only use the customer portal');
 
-  if (parts.length === 2 && m === 'GET') return send(res, 200, (canBuild(me) ? q.apps.all() : q.appsFor.all(me.id)).map(fullApp));
+  if (parts.length === 2 && m === 'GET') return send(res, 200, (canBuild(me) ? q.apps.all() : q.appsFor.all(me.id)).map((r) => ctx.perms.filterApp(fullApp(r), me)));
   const row = appId && q.app.get(appId);
   if (row) need(canSeeApp(me, appId), 'You do not have access to this app');
 
-  if (parts.length === 3 && m === 'GET') { if (!row) throw new HttpError(404, 'App not found'); return send(res, 200, fullApp(row)); }
+  if (parts.length === 3 && m === 'GET') { if (!row) throw new HttpError(404, 'App not found'); return send(res, 200, ctx.perms.filterApp(fullApp(row), me)); }
   if (parts.length === 3 && m === 'DELETE') { need(canBuild(me)); audit('app.deleted', { appId, target: row?.name }); q.delApp.run(appId); return send(res, 204); }
 
   // Bulk sync used by the builder UI: { definition?, upserts:[{id,formId,createdAt,updatedAt,data}], deletes:[id] }
@@ -761,8 +761,8 @@ async function appsApi(req, res, parts, url, me) {
       let def;
       if (b.definition) {
         need(canBuild(me), 'Only admins and developers can change app design');
-        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [] } = b.definition;
-        def = { forms, reports, workflows, pages, approvals, portal, functions };
+        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null } = b.definition;
+        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions };
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !row, me);
       } else if (!row) throw new HttpError(404, 'App not found');
@@ -774,7 +774,13 @@ async function appsApi(req, res, parts, url, me) {
         if (prev && prev.app_id !== appId) throw new HttpError(409, `Record id ${id} is already used by another app`);
         const form = run.form(String(r.formId));
         if (!form) throw new HttpError(400, `A record was sent for a form that doesn't exist in this app (${String(r.formId).slice(0, 40)})`);
-        const data = cleanSync(form, r.data ?? {}, prev && prev.form_id === form.id ? JSON.parse(prev.data) : null);
+        const prevData = prev && prev.form_id === form.id ? JSON.parse(prev.data) : null;
+        const p = ctx.perms.policy(me, def, appId, form.id);                  // #31: role, record and field permissions
+        if (!p.full) {
+          if (prev) need(prev.form_id === form.id && ctx.perms.canEdit(p, me, prev), `You can't edit this ${form.name} record`);
+          else need(p.create, `You can't add ${form.name} records`);
+        }
+        const data = cleanSync(form, ctx.perms.guardInput(p, r.data ?? {}, prevData), prevData);
         const rec = { id, createdAt: Number(r.createdAt) || Date.now(), updatedAt: r.updatedAt ?? null, createdBy: prev ? prev.created_by : me.id, data };
         q.upsertRec.run(id, appId, form.id, JSON.stringify(data), rec.createdAt, rec.updatedAt, me.id);
         if (!sameData(data, r.data)) run.changed.set(id, { rec, formId: form.id }); // let the browser see the cleaned version
@@ -785,7 +791,8 @@ async function appsApi(req, res, parts, url, me) {
       for (const id of b.deletes || []) {
         const r = q.recordAny.get(String(id));
         if (!r || r.app_id !== appId) continue;
-        need(canBuild(me) || r.created_by === me.id, 'You can only delete records you created');
+        const p = ctx.perms.policy(me, def, appId, r.form_id);
+        need(ctx.perms.canDelete(p, me, r), p.delete === 'own' ? 'You can only delete records you created' : "You can't delete this record");
         q.delRec.run(r.id, appId);
         const form = run.form(r.form_id);
         if (form) run.fire(form, recOut(r), 'delete');
@@ -821,36 +828,43 @@ async function appsApi(req, res, parts, url, me) {
     const def = JSON.parse(row.definition);
     const form = (def.forms || []).find((f) => f.id === formId || f.name === formId);
     if (!form) throw new HttpError(404, 'Form not found');
+    const p = ctx.perms.policy(me, def, appId, form.id);                     // #31: role, record and field permissions
+    const out = (rec) => (p.full ? rec : { ...rec, data: ctx.perms.strip(p, rec.data) });
     if (!recId && m === 'GET') {
       const limit = Math.min(+url.searchParams.get('limit') || 100, 1000), offset = +url.searchParams.get('offset') || 0;
-      return send(res, 200, { total: q.formCount.get(appId, form.id).n, limit, offset, records: q.formRecords.all(appId, form.id, limit, offset).map((r) => withApproval(recOut(r), def)) });
+      if (p.full || p.view === 'all') return send(res, 200, { total: q.formCount.get(appId, form.id).n, limit, offset, records: q.formRecords.all(appId, form.id, limit, offset).map((r) => out(withApproval(recOut(r), def))) });
+      need(p.view !== 'none', `You can't see ${form.name} records`);
+      const visible = q.formRecords.all(appId, form.id, 1e9, 0).filter((r) => ctx.perms.canSee(p, me, r));
+      return send(res, 200, { total: visible.length, limit, offset, records: visible.slice(offset, offset + limit).map((r) => out(withApproval(recOut(r), def))) });
     }
     // Every write below runs the form's workflows in the same transaction; the response includes
     // workflow messages, and the record as it is after workflows changed it.
-    const write = (fn) => { const run = new WorkflowRun(appId, def, me); const out = tx(() => fn(run)); run.finish(); return { ...out, messages: run.messages }; };
+    const write = (fn) => { const run = new WorkflowRun(appId, def, me); const result = tx(() => fn(run)); run.finish(); return { ...result, messages: run.messages }; };
     if (!recId && m === 'POST') {
+      need(p.create, `You can't add ${form.name} records`);
       const b = await readBody(req);
-      const rec = { id: newId(), createdAt: Date.now(), updatedAt: null, createdBy: me.id, data: cleanData(form, b.data ?? b, {}, { defaults: true }) };
+      const rec = { id: newId(), createdAt: Date.now(), updatedAt: null, createdBy: me.id, data: cleanData(form, ctx.perms.guardInput(p, b.data ?? b, null), {}, { defaults: true }) };
       return send(res, 201, write((run) => {
         q.upsertRec.run(rec.id, appId, form.id, JSON.stringify(rec.data), rec.createdAt, null, me.id);
         run.fire(form, rec, 'create');
-        return { ...rec, updatedAt: undefined };
+        return out({ ...rec, updatedAt: undefined });
       }));
     }
     const existing = recId && q.record.get(recId, appId, form.id);
-    if (!existing) throw new HttpError(404, 'Record not found');
-    if (m === 'GET') return send(res, 200, withApproval(recOut(existing), def));
+    if (!existing || !ctx.perms.canSee(p, me, existing)) throw new HttpError(404, 'Record not found');
+    if (m === 'GET') return send(res, 200, out(withApproval(recOut(existing), def)));
     if (m === 'PATCH' || m === 'PUT') {
-      const b = await readBody(req);
-      const rec = { ...recOut(existing), updatedAt: Date.now(), data: cleanData(form, b.data ?? b, JSON.parse(existing.data)) };
+      need(ctx.perms.canEdit(p, me, existing), p.edit === 'own' ? 'You can only edit records you created' : `You can't edit ${form.name} records`);
+      const b = await readBody(req), prevData = JSON.parse(existing.data);
+      const rec = { ...recOut(existing), updatedAt: Date.now(), data: cleanData(form, ctx.perms.guardInput(p, b.data ?? b, prevData), prevData) };
       return send(res, 200, write((run) => {
         q.upsertRec.run(recId, appId, form.id, JSON.stringify(rec.data), rec.createdAt, rec.updatedAt, existing.created_by);
         run.fire(form, rec, 'edit');
-        return rec;
+        return out(rec);
       }));
     }
     if (m === 'DELETE') {
-      need(canBuild(me) || existing.created_by === me.id, 'You can only delete records you created');
+      need(ctx.perms.canDelete(p, me, existing), p.delete === 'own' ? 'You can only delete records you created' : `You can't delete ${form.name} records`);
       return send(res, 200, write((run) => { q.delRec.run(recId, appId); run.fire(form, recOut(existing), 'delete'); return { ok: true }; }));
     }
   }
@@ -961,7 +975,7 @@ async function approvalsApi(req, res, parts, me) {
       return {
         id: row.id, status: row.status, level: row.level, levels: levels.length, process: p ? p.name : '(deleted process)',
         app: { id: row.app_id, name: d.name }, form: { id: row.form_id, name: form?.name, fields: (form?.fields || []).map(({ name, label, type, lookupForm }) => ({ name, label, type, lookupForm })) },
-        record: rec ? recOut(rec) : null, requestedBy: names[row.requested_by] || 'Unknown', createdAt: row.created_at, updatedAt: row.updated_at,
+        record: rec ? ctx.perms.outRec(me, d, row.app_id, row.form_id, recOut(rec)) : null, requestedBy: names[row.requested_by] || 'Unknown', createdAt: row.created_at, updatedAt: row.updated_at,
         approvers: (levels[row.level] || []).map((id) => names[id] || 'Unknown'),
         history: JSON.parse(row.history).map((h) => ({ ...h, byName: names[h.by] || 'Unknown' })),
         canDecide: row.status === 'pending' && !!p && (me.role === 'admin' || (levels[row.level] || []).includes(me.id)),
@@ -1160,6 +1174,7 @@ const addModule = (m) => { const mod = m(ctx); if (mod) modules.push(mod); retur
 addModule(require('./lib/audit'));      // first: installs the record-history triggers
 ctx.scripting = addModule(require('./lib/scripting'));
 ctx.ops = addModule(require('./lib/ops'));
+ctx.perms = addModule(require('./lib/permissions'));
 
 // ---------- HTTP ----------
 const page = path.join(__dirname, 'appforge.html');

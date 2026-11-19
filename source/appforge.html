@@ -85,7 +85,7 @@ let API=location.protocol.startsWith('http'); // served by server.js → SQLite;
 let memOnly=false;
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
-const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[]});
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null});
 const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
 function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
 let chain=Promise.resolve(),saveErr=false;
@@ -115,7 +115,7 @@ function save(){
   for(const j of jobs)chain=chain.then(j).then(()=>{if(saveErr){saveErr=false;toast('Saved to server')}}).catch(e=>{if(!ME)return;toast('Not saved: '+e.message);
     // The server refused the data itself (invalid values, id clash): retrying can't help, so reload the server's
     // version and drop the rejected change. Other failures (network) are kept and retried on the next edit.
-    if(e.status===400||e.status===409){saveErr=false;setTimeout(()=>refreshFromServer(true))}else saveErr=true});
+    if(e.status===400||e.status===403||e.status===409){saveErr=false;setTimeout(()=>refreshFromServer(true))}else saveErr=true});
 }
 // Merge records that server-side workflows changed or created, and show their messages.
 function applyServer(appId,j){const a=S.apps.find(x=>x.id===appId);if(!a||!j)return;
@@ -196,8 +196,8 @@ function renderSide(){
   if(a){
     const L=(sec,id,txt)=>`<a class="${V.sec===sec&&V.id===id?'on':''}" onclick="go({sec:'${sec}',id:${id?`'${id}'`:null},sel:null,q:'',sort:null})">${esc(txt)}</a>`;
     h+=`<div class="h">${esc(a.name)}</div>`;
-    h+=`<div class="h">Forms</div>`+a.forms.map(f=>L('entry',f.id,f.name)).join('')+add('newForm()','+ New form');
-    h+=`<div class="h">Reports</div>`+a.reports.map(r=>L('report',r.id,r.name)).join('')+add('reportModal()','+ New report');
+    h+=`<div class="h">Forms</div>`+a.forms.filter(f=>mayDo(a,f.id,null,'create')).map(f=>L('entry',f.id,f.name)).join('')+add('newForm()','+ New form');
+    h+=`<div class="h">Reports</div>`+a.reports.filter(r=>mayDo(a,r.formId,null,'view')).map(r=>L('report',r.id,r.name)).join('')+add('reportModal()','+ New report');
     if(b||a.pages.length)h+=`<div class="h">Pages</div>`+a.pages.map(p=>L('page',p.id,p.name)).join('')+add('newPage()','+ New page');
     if(b)h+=`<div class="h">Build</div>`+L('forms',null,'Form builder')+L('workflows',null,'Workflows')+(API?L('approvals',null,'Approvals')+L('portal',null,'Customer portal'):'')+EXT.appLinks.filter(l=>!l.api||API).map(l=>L(l.sec,null,l.label)).join('')+L('settings',null,'App settings');
   }
@@ -286,7 +286,8 @@ function newApp(){const n=prompt('App name');if(!n)return;const a={id:uid(),name
 function addSample(){const a=sampleApp();S.apps.push(a);save();openApp(a.id)}
 function openApp(id){const a=S.apps.find(x=>x.id===id);
   if(a.pages[0])return go({appId:id,sec:'page',id:a.pages[0].id});
-  go(canBuild()||!a.forms[0]?{appId:id,sec:'forms',id:null}:{appId:id,sec:'entry',id:a.forms[0].id})}
+  const first=a.forms.find(f=>mayDo(a,f.id,null,'create')),rep=a.reports.find(r=>mayDo(a,r.formId,null,'view'));
+  go(canBuild()||(!first&&!rep)?{appId:id,sec:'forms',id:null}:first?{appId:id,sec:'entry',id:first.id}:{appId:id,sec:'report',id:rep.id})}
 function delApp(id){if(!confirm('Delete this app and all its data?'))return;S.apps=S.apps.filter(a=>a.id!==id);save();render()}
 function importApp(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{
   let a;try{a=JSON.parse(await i.files[0].text());if(!a.forms)throw 0}catch(e){return toast('Not a valid app file')}
@@ -481,6 +482,17 @@ function runWorkflows(a,f,rec,event){
   return msgs;
 }
 
+/* ---------- permissions (#31) – the server enforces them; the browser only hides what isn't allowed ---------- */
+const PM=(a,fid)=>canBuild()?null:a.myPermissions?.forms?.[fid]||null; // null = full access
+function mayDo(a,fid,rc,what){if(canBuild())return true;const p=PM(a,fid);
+  if(!p)return what!=='delete'||rc?.createdBy===ME?.id;
+  if(what==='view')return p.view!=='none';if(what==='create')return !!p.create;
+  const k=what==='edit'?'canEdit':'canDelete';if(rc&&rc[k]!=null)return rc[k];
+  const m=p[what];return m==='all'||(m==='own'&&!!rc&&rc.createdBy===ME?.id)}
+// The form as this user works with it: hidden fields left out, read-only fields marked.
+function viewForm(a,f){const p=PM(a,f.id);if(!p||(!p.hidden.length&&!p.readonly.length))return f;
+  return {...f,fields:f.fields.filter(x=>!p.hidden.includes(x.name)).map(x=>p.readonly.includes(x.name)?{...x,_ro:true}:x)}}
+
 /* ---------- data entry ---------- */
 function inputFor(a,x,v){
   const n=`name="${esc(x.name)}"`;
@@ -503,22 +515,23 @@ function inputFor(a,x,v){
     default:return `<input ${n} value="${esc(v)}">`;
   }
 }
-function formHTML(a,f,data,editId){
+function formHTML(a,f,data,editId,readOnly){f=viewForm(a,f);
+  if(readOnly)return `<div>${f.fields.map(x=>`<div class="f"><span class="muted">${esc(x.label)}</span><div>${display(a,x,data[x.name])}</div></div>`).join('')}</div>`;
   return `<form id="entry" onsubmit="submitEntry(event,'${f.id}',${editId?`'${editId}'`:null})">
-    ${f.fields.map(x=>`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${inputFor(a,x,data[x.name]??(editId?'':x.default??''))}</label>`).join('')}
+    ${f.fields.map(x=>`<label class="f"><span>${esc(x.label)}${x.required?' <span class="req">*</span>':''}</span>${x._ro?inputFor(a,x,data[x.name]??(editId?'':x.default??'')).replace(/^<(input|select|textarea)/,'<$1 disabled'):inputFor(a,x,data[x.name]??(editId?'':x.default??''))}</label>`).join('')}
     <div class="row"><button class="primary">${editId?'Update':'Submit'}</button><button type="reset">Reset</button></div></form>`;
 }
-function readForm(f,el){const d={};f.fields.forEach(x=>{if(x.type==='formula')return;const els=el.querySelectorAll(`[name="${CSS.escape(x.name)}"]`);
+function readForm(f,el){const d={};f.fields.forEach(x=>{if(x.type==='formula'||x._ro)return;const els=el.querySelectorAll(`[name="${CSS.escape(x.name)}"]`);
   if(x.type==='checkbox')d[x.name]=els[0].checked;else if(x.type==='radio')d[x.name]=[...els].find(e=>e.checked)?.value||'';
   else if(x.type==='multiselect')d[x.name]=[...els[0].selectedOptions].map(o=>o.value);
   else if(['number','decimal','currency','rating'].includes(x.type))d[x.name]=els[0].value===''?'':Number(els[0].value);else d[x.name]=els[0].value.trim()});return d}
-function validate(f,d){for(const x of f.fields){const v=d[x.name];
+function validate(f,d){for(const x of f.fields){if(x._ro)continue;const v=d[x.name];
   if(x.required&&(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false&&x.type!=='checkbox'))return x.label+' is mandatory';
   if(x.type==='email'&&v&&!/^\S+@\S+\.\S+$/.test(v))return 'Enter a valid email for '+x.label;
   if(x.type==='url'&&v&&!SAFE_URL.test(String(v).trim()))return x.label+' must be a web address starting with http:// or https://'}return null}
 const SAFE_URL=/^(https?:\/\/|mailto:)/i; // same rule as the server
 function submitEntry(e,formId,editId){
-  e.preventDefault();const a=app(),f=form(a,formId);const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
+  e.preventDefault();const a=app(),f=form(a,formId),vf=viewForm(a,f);const d=readForm(vf,e.target);const err=validate(vf,d);if(err)return toast(err);
   const list=a.records[f.id]=a.records[f.id]||[];let rec;
   if(editId){rec=list.find(r=>r.id===editId);Object.assign(rec.data,d);rec.updatedAt=Date.now()}else{rec={id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d};list.push(rec)}
   evalFormulas(f,rec.data);const msgs=API?[]:runWorkflows(a,f,rec,editId?'edit':'create');save();closeModal(); // with the server, workflow messages arrive with the save result
@@ -527,7 +540,7 @@ function submitEntry(e,formId,editId){
 function renderEntry(){const a=app(),f=form(a,V.id);
   return `<div class="top"><h1>${esc(f.name)}</h1>${canBuild()?`<button onclick="go({sec:'forms'})">Edit form</button>`:''}
     <button onclick="go({sec:'report',id:'${a.reports.find(r=>r.formId===f.id)?.id||''}'})">View records</button></div>
-    <div class="card" style="max-width:640px">${f.fields.length?formHTML(a,f,{}):'<div class="muted">This form has no fields yet.</div>'}</div>`}
+    <div class="card" style="max-width:640px">${!mayDo(a,f.id,null,'create')?'<div class="muted">You can’t add records to this form.</div>':f.fields.length?formHTML(a,f,{}):'<div class="muted">This form has no fields yet.</div>'}</div>`}
 
 /* ---------- filters (shared by reports, quick filters and KPI widgets) ---------- */
 // A filter set is {match:'all'|'any', rules:[{field, op, value, value2}]}. Reports saved before this
@@ -656,7 +669,7 @@ function quickRules(f,r){const q=V.qf&&V.qf.rid===r.id?V.qf:null;if(!q)return []
     return x?.type==='checkbox'?{field:k,op:v==='yes'?'true':'false'}:{field:k,op:'in',value:[v]}});
   if(q.date&&q.dateField){const [op,n]=q.date.split(':');rules.push({field:q.dateField,op,value:n})}
   return rules}
-function rows(a,r){const f=form(a,r.formId);let list=(a.records[f.id]||[]).slice();
+function rows(a,r){const f=viewForm(a,form(a,r.formId));let list=(a.records[f.id]||[]).slice();
   const saved=condsOf(r.filters||r.filter);if(saved)list=list.filter(x=>passes(a,f,saved,x.data));
   const qr=quickRules(f,r);if(qr.length)list=list.filter(x=>passes(a,f,{match:'all',rules:qr},x.data));
   if(V.q){const q=V.q.toLowerCase();list=list.filter(x=>f.fields.some(fx=>String(display(a,fx,x.data[fx.name])).toLowerCase().includes(q)))}
@@ -681,9 +694,9 @@ function renderReport(){
   const saved=describeConds(a,f,r.filters||r.filter);
   return `<div class="top"><h1>${esc(r.name)}</h1>
     <input style="max-width:220px" placeholder="Search…" value="${esc(V.q)}" oninput="V.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('main .top input');s.focus();s.setSelectionRange(99,99)},250)">
-    <button onclick="exportCSV('${r.id}')">Export CSV</button><button onclick="importCSV('${f.id}')">Import CSV</button>
+    <button onclick="exportCSV('${r.id}')">Export CSV</button>${mayDo(a,f.id,null,'create')?`<button onclick="importCSV('${f.id}')">Import CSV</button>`:''}
     ${canBuild()?`<button onclick="reportModal('${r.id}')">Edit report</button><button class="danger" onclick="delReport('${r.id}')">Delete</button>`:''}
-    <button class="primary" onclick="recordModal('${f.id}')">+ Add record</button></div>
+    ${mayDo(a,f.id,null,'create')?`<button class="primary" onclick="recordModal('${f.id}')">+ Add record</button>`:''}</div>
     ${saved?`<p class="muted" style="margin:-8px 0 10px">Showing records where ${esc(saved)}</p>`:''}${quickBar(a,f,r)}${body}`;
 }
 function table(a,f,list,r){const hasAp=(a.approvals||[]).some(p=>p.formId===f.id)||list.some(rc=>rc.approval);
@@ -691,7 +704,7 @@ function table(a,f,list,r){const hasAp=(a.approvals||[]).some(p=>p.formId===f.id
   const sums=cols.map(x=>NUMF.includes(x.type)&&x.type!=='rating'?list.reduce((t,rc)=>t+(Number(rc.data[x.name])||0),0):null);
   return `<div class="card tablewrap"><table><thead><tr>${cols.map(x=>`<th onclick="V.sort=[ '${x.name}', V.sort&&V.sort[0]==='${x.name}'?-V.sort[1]:1];render()">${esc(x.label)}${V.sort&&V.sort[0]===x.name?(V.sort[1]>0?' ▲':' ▼'):''}</th>`).join('')}${hasAp?'<th>Approval</th>':''}<th></th></tr></thead>
   <tbody>${list.map(rc=>`<tr>${cols.map(x=>`<td>${display(a,x,rc.data[x.name])}</td>`).join('')}${hasAp?`<td>${apBadge(rc.approval)}</td>`:''}
-    <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">Edit</button> <button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">Copy</button> ${canBuild()||(ME&&rc.createdBy===ME.id)?`<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">Delete</button>`:''}</td></tr>`).join('')
+    <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">${mayDo(a,f.id,rc,'edit')?'Edit':'View'}</button> ${mayDo(a,f.id,null,'create')?`<button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">Copy</button>`:''} ${mayDo(a,f.id,rc,'delete')?`<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">Delete</button>`:''}</td></tr>`).join('')
     ||`<tr><td colspan="${cols.length+2}" class="muted">No records match.</td></tr>`}</tbody>
   ${list.length&&sums.some(s=>s!=null)?`<tfoot><tr>${cols.map((x,i)=>`<td style="font-weight:600;border-top:2px solid var(--line)">${sums[i]!=null?fmtNum(sums[i],null,f,x.name):i===0?'Total':''}</td>`).join('')}${hasAp?'<td></td>':''}<td></td></tr></tfoot>`:''}</table>
     <div class="muted" style="margin-top:8px">${list.length} record${list.length===1?'':'s'}</div></div>`}
@@ -700,9 +713,9 @@ function kanban(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)r
   const title=f.fields[0];
   return `<div class="kanban">${cols.map(c=>`<div class="col" ondragover="event.preventDefault()" ondrop="moveCard(event,'${f.id}','${g.name}',${JSON.stringify(c).replace(/"/g,'&quot;')})">
     <b>${esc(c||'(none)')}</b> <span class="muted">${list.filter(x=>(x.data[g.name]??'')===c).length}</span>
-    ${list.filter(x=>(x.data[g.name]??'')===c).map(rc=>`<div class="kcard" draggable="true" ondragstart="event.dataTransfer.setData('id','${rc.id}')" onclick="recordModal('${f.id}','${rc.id}')">
+    ${list.filter(x=>(x.data[g.name]??'')===c).map(rc=>`<div class="kcard" draggable="${mayDo(a,f.id,rc,'edit')}" ondragstart="event.dataTransfer.setData('id','${rc.id}')" onclick="recordModal('${f.id}','${rc.id}')">
       <b>${display(a,title,rc.data[title.name])}</b>${f.fields.slice(1,4).filter(x=>x!==g).map(x=>`<div class="muted">${esc(x.label)}: ${display(a,x,rc.data[x.name])}</div>`).join('')}</div>`).join('')}</div>`).join('')}</div>`}
-function moveCard(e,formId,field,val){const a=app(),f=form(a,formId);const rec=a.records[formId].find(r=>r.id===e.dataTransfer.getData('id'));if(!rec)return;
+function moveCard(e,formId,field,val){const a=app(),f=form(a,formId);const rec=a.records[formId].find(r=>r.id===e.dataTransfer.getData('id'));if(!rec)return;if(!mayDo(a,formId,rec,'edit'))return toast('You can’t edit this record');
   rec.data[field]=val;const m=API?[]:runWorkflows(a,f,rec,'edit');save();if(m.length)toast(m.join(' · '));render()}
 // Bucket key for a chart: date fields group by day / week / month / year, others by their value.
 function bucketOf(g,v,unit){
@@ -758,7 +771,8 @@ function saveReport(){const a=app(),d=RP;if(!d.name)return toast('Name the repor
   save();closeModal();V.qf=null;go({sec:'report',id:d.id})}
 function delReport(id){if(!confirm('Delete this report? Records are kept.'))return;const a=app();a.reports=a.reports.filter(r=>r.id!==id);a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.reportId!==id));save();go({sec:'forms',id:null})}
 function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&a.records[formId].find(r=>r.id===recId);
-  modal(`<div class="row"><h3 style="flex:1">${rc?'Edit':'Add'} ${esc(f.name)} record</h3>${rc&&API?`<button class="sm" onclick="showHistory('${formId}','${recId}')">History</button>`:''}</div>`+formHTML(a,f,rc?rc.data:{},recId))}
+  const ro=rc?!mayDo(a,formId,rc,'edit'):!mayDo(a,formId,null,'create');
+  modal(`<div class="row"><h3 style="flex:1">${ro?'':rc?'Edit ':'Add '}${esc(f.name)} record</h3>${rc&&API?`<button class="sm" onclick="showHistory('${formId}','${recId}')">History</button>`:''}</div>`+formHTML(a,f,rc?rc.data:{},recId,ro))}
 // Record history (#36): who changed what, newest first.
 async function showHistory(formId,recId){const a=app(),f=form(a,formId);
   let h;try{h=await call('GET',`api/apps/${a.id}/records/${recId}/history`)}catch(e){return toast(e.message)}
@@ -1228,7 +1242,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

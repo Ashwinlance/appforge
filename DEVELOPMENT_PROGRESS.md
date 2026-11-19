@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 28 |
+| VERIFIED | 33 |
 | BLOCKED (needs something outside this machine) | 1 |
-| IN PROGRESS / NOT STARTED | 21 |
+| IN PROGRESS / NOT STARTED | 16 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
 | Bugs found during the mission | 4 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor) |
-| **Verified completion** | **28 / 50 = 56%** |
+| **Verified completion** | **33 / 50 = 66%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -39,7 +39,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 28 | App JSON import/export | VERIFIED | appforge.html, server.js | B2 tests | Pass | – |
 | 29 | AI generator – Claude provider | BLOCKED | generator.js | – | – | Needs an Anthropic API key (`ANTHROPIC_API_KEY`) to test a real call |
 | 30 | Mobile-friendly web UI | NOT STARTED | | | | |
-| 31 | Advanced permissions | NOT STARTED | | | | |
+| 31 | Advanced permissions | VERIFIED | lib/permissions.js (new), server.js (app load, REST, sync, approvals inbox), lib/audit.js (history), appforge.html (viewForm/mayDo), public/permissions-ui.js (new) | tests/permissions.test.js (7 tests); browser check as a rep (rule filter, hidden Cost, read-only Discount, no Delete, edit keeps hidden values) and as admin (role editor save, member role assignment) | Pass | – |
 | 32 | Scripting (sandbox, functions, editor, debugger, external calls) | VERIFIED | public/formula.js, lib/scripting.js, lib/script-worker.js, lib/netguard.js, public/scripting-ui.js, appforge.html, server.js | tests/formula.test.js (7), tests/scripting.test.js (9) + browser (editor, test run, syntax check, functions, real save) | Pass | – |
 | 33 | Integrations | NOT STARTED | | | | |
 | 34 | Additional field types | NOT STARTED | | | | |

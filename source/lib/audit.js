@@ -79,7 +79,12 @@ module.exports = function audit(ctx) {
       need(me.role !== 'portal' && ctx.canSeeApp(me, parts[2]), 'You do not have access to this app');
       const rows = db.prepare('SELECT * FROM record_history WHERE app_id = ? AND record_id = ? ORDER BY id DESC LIMIT 200').all(parts[2], parts[4]);
       const def = JSON.parse(db.prepare('SELECT definition FROM apps WHERE id = ?').get(parts[2])?.definition || '{"forms":[]}');
-      const allowed = ctx.visibleFieldNames?.(me, def, rows[0]?.form_id);   // field-level permissions (#31), when present
+      // Record-level permissions (#31): the record must be visible to this user; a deleted record's history only to builders/standard users.
+      const cur = db.prepare('SELECT * FROM records WHERE id = ? AND app_id = ?').get(parts[4], parts[2]);
+      if (ctx.canSeeRecordRow && !ctx.canBuild(me)) {
+        if (cur ? !ctx.canSeeRecordRow(me, def, parts[2], cur) : rows[0] && ctx.perms?.policy(me, def, parts[2], rows[0].form_id).view !== 'all') throw new HttpError(404, 'Record not found');
+      }
+      const allowed = ctx.visibleFieldNames?.(me, def, rows[0]?.form_id, parts[2]);   // field-level permissions (#31)
       return send(res, 200, rows.map((r) => {
         let changes = diff(r.old_data, r.new_data);
         if (allowed) changes = Object.fromEntries(Object.entries(changes).filter(([k]) => allowed.has(k)));
