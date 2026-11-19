@@ -17,6 +17,8 @@ const https = require('node:https');
 const net = require('node:net');
 const dns = require('node:dns');
 const { DatabaseSync } = require('node:sqlite');
+const { AsyncLocalStorage } = require('node:async_hooks');
+const als = new AsyncLocalStorage(); // per-request context: who is acting (used by the audit trail)
 const config = require('./lib/config');
 const settings = config.load(__dirname);               // must run before any setting is read
 const log = require('./lib/log');
@@ -301,9 +303,9 @@ function cleanData(form, input, existing = {}, { defaults = false } = {}) {
   computeFormulas(form, data);
   return data;
 }
-// For the builder's sync: `input` is the whole record. Keys that aren't fields are dropped and formulas are
-// recomputed here (never trusted from the browser). New records must have every mandatory field; an edit
-// may leave a mandatory field empty only if it was already empty (e.g. the field was added later).
+// For the builder's sync. Keys that aren't fields are dropped and formulas are recomputed here (never trusted
+// from the browser). On an edit, fields not sent keep their current value (send '' to clear one). New records
+// must have every mandatory field; an edit may leave one empty only if it was already empty (e.g. added later).
 function cleanSync(form, input, prev) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, `${form.name}: record data must be an object`);
   try {
@@ -311,6 +313,7 @@ function cleanSync(form, input, prev) {
     for (const f of form.fields) {
       if (f.type === 'formula') continue;
       if (f.name in input) data[f.name] = cleanValue(f, input[f.name]);
+      else if (prev && f.name in prev) data[f.name] = prev[f.name];          // edit: fields not sent keep their value
       else if (!prev && !isEmpty(f.default)) data[f.name] = cleanValue(f, coerce(f, f.default));
     }
     for (const f of form.fields)
@@ -625,6 +628,7 @@ async function authApi(req, res, parts, me) {
       if (q.userCount.get().n > 0) throw new HttpError(409, 'Setup is already done');
       validUser({ ...b, role: 'admin' }); validPassword(b.password);
       const id = newId(); q.insertUser.run(id, b.email.trim(), b.name.trim(), hashPassword(b.password), 'admin', Date.now());
+      setActor({ id, name: b.name.trim() }); audit('auth.setup', { target: b.email.trim() });
       return q.user.get(id);
     });
     startSession(req, res, user);
@@ -635,13 +639,15 @@ async function authApi(req, res, parts, me) {
     const key = req.socket.remoteAddress + '|' + String(b.email).toLowerCase();
     loginGuard(key);
     const u = q.userByEmail.get(String(b.email || '').trim());
-    if (!u || !checkPassword(String(b.password || ''), u.password)) { loginFailed(key); throw new HttpError(401, 'Wrong email or password'); }
+    if (!u || !checkPassword(String(b.password || ''), u.password)) { loginFailed(key); audit('auth.login_failed', { target: String(b.email || '').slice(0, 120) }); throw new HttpError(401, 'Wrong email or password'); }
     failures.delete(key);
+    setActor(u); audit('auth.login', { target: u.email, via: 'password' });
     startSession(req, res, u);
     return send(res, 200, userOut(u));
   }
   if (p === 'logout' && m === 'POST') {
     if (req.sessionHash) q.delSession.run(req.sessionHash);
+    if (me) audit('auth.logout', { target: me.email });
     res.setHeader('Set-Cookie', 'af_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
     return send(res, 204);
   }
@@ -670,6 +676,7 @@ async function authApi(req, res, parts, me) {
     validPassword(b.password);
     tx(() => { q.useResets.run(r.user_id); q.setPassword.run(hashPassword(b.password), r.user_id); q.delUserSessions.run(r.user_id, ''); }); // signs out every device
     const u = q.user.get(r.user_id);
+    setActor(u); audit('auth.password_reset', { target: u.email });
     startSession(req, res, u);
     return send(res, 200, userOut(u));
   }
@@ -700,15 +707,17 @@ async function authApi(req, res, parts, me) {
     if (!checkPassword(String(b.current || ''), me.password)) throw new HttpError(400, 'Current password is wrong');
     validPassword(b.password);
     q.setPassword.run(hashPassword(b.password), me.id);
+    audit('auth.password_changed', { target: me.email });
     q.delUserSessions.run(me.id, req.sessionHash || ''); // sign out other devices
     return send(res, 200, { ok: true });
   }
   if (p === 'me/apikey' && m === 'POST') {
     const key = 'af_' + crypto.randomBytes(24).toString('hex');
     q.setApiKey.run(sha256(key), me.id);
+    audit('apikey.created', { target: me.email });
     return send(res, 200, { apiKey: key }); // shown once; only the hash is stored
   }
-  if (p === 'me/apikey' && m === 'DELETE') { q.setApiKey.run(null, me.id); return send(res, 204); }
+  if (p === 'me/apikey' && m === 'DELETE') { q.setApiKey.run(null, me.id); audit('apikey.revoked', { target: me.email }); return send(res, 204); }
 
   if (parts[1] === 'users') {
     need(me.role === 'admin', 'Only admins can manage users');
@@ -720,6 +729,7 @@ async function authApi(req, res, parts, me) {
       if (q.userByEmail.get(b.email.trim())) throw new HttpError(409, 'A user with that email already exists');
       const uid = newId();
       tx(() => { q.insertUser.run(uid, b.email.trim(), b.name.trim(), hashPassword(b.password), b.role, Date.now()); for (const a of b.apps || []) if (q.app.get(a)) q.grant.run(uid, a); });
+      audit('user.created', { target: b.email.trim(), role: b.role, apps: b.apps || [] });
       return send(res, 201, userOut(q.user.get(uid)));
     }
     const u = id && q.user.get(id);
@@ -735,10 +745,12 @@ async function authApi(req, res, parts, me) {
         if (b.password) { validPassword(b.password); q.setPassword.run(hashPassword(b.password), u.id); }
         if (b.apps) { q.clearAccess.run(u.id); for (const a of b.apps) if (q.app.get(a)) q.grant.run(u.id, a); }
       });
+      audit('user.updated', { target: next.email, role: next.role, roleChanged: u.role !== next.role ? [u.role, next.role] : undefined, passwordSet: !!b.password || undefined, apps: b.apps });
       return send(res, 200, userOut(q.user.get(u.id)));
     }
     if (m === 'DELETE') {
       need(u.id !== me.id, 'You cannot delete your own account');
+      audit('user.deleted', { target: u.email, role: u.role });
       q.delUser.run(u.id);
       return send(res, 204);
     }
@@ -757,7 +769,7 @@ async function appsApi(req, res, parts, url, me) {
   if (row) need(canSeeApp(me, appId), 'You do not have access to this app');
 
   if (parts.length === 3 && m === 'GET') { if (!row) throw new HttpError(404, 'App not found'); return send(res, 200, fullApp(row)); }
-  if (parts.length === 3 && m === 'DELETE') { need(canBuild(me)); q.delApp.run(appId); return send(res, 204); }
+  if (parts.length === 3 && m === 'DELETE') { need(canBuild(me)); audit('app.deleted', { appId, target: row?.name }); q.delApp.run(appId); return send(res, 204); }
 
   // Bulk sync used by the builder UI: { definition?, upserts:[{id,formId,createdAt,updatedAt,data}], deletes:[id] }
   if (parts.length === 4 && sub === 'sync' && m === 'POST') {
@@ -769,6 +781,7 @@ async function appsApi(req, res, parts, url, me) {
         const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null } = b.definition;
         def = { forms, reports, workflows, pages, approvals, portal };
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
+        auditDesign(appId, String(name || 'Untitled'), !row, me);
       } else if (!row) throw new HttpError(404, 'App not found');
       else def = JSON.parse(row.definition);
       const run = new WorkflowRun(appId, def, me);
@@ -919,7 +932,8 @@ function runDateSchedule(appId, def, wf, since, now) {
 const schedSig = (wf) => JSON.stringify([wf.formId, wf.schedule, wf.cond]);
 let ticking = false;
 let schedulerLastTick = 0;
-function schedulerTick() {
+function schedulerTick() { return als.run({ system: 'scheduler' }, schedulerTickInner); }
+function schedulerTickInner() {
   if (ticking) return;
   ticking = true;
   schedulerLastTick = Date.now();
@@ -993,6 +1007,7 @@ async function approvalsApi(req, res, parts, me) {
       let level = row.level, status = 'pending';
       if (b.decision === 'reject') status = 'rejected'; else if (level + 1 < levels.length) level++; else status = 'approved';
       q.updateApproval.run(level, status, JSON.stringify(history), Date.now(), row.id);
+      audit('approval.decided', { appId: row.app_id, target: row.record_id, decision: b.decision, status });
 
       const run = new WorkflowRun(row.app_id, def, me), recRow = q.recordAny.get(row.record_id), form = run.form(row.form_id);
       if (recRow && form) {
@@ -1050,7 +1065,7 @@ async function portalApi(req, res, parts, me) {
     if (q.userByEmail.get(String(b.email).trim())) throw new HttpError(409, 'An account with this email already exists. Sign in instead.');
     const uid = newId();
     tx(() => { q.insertUser.run(uid, b.email.trim(), b.name.trim(), hashPassword(b.password), 'portal', Date.now()); q.grant.run(uid, appId); });
-    const u = q.user.get(uid); startSession(req, res, u);
+    const u = q.user.get(uid); setActor(u); audit('portal.signup', { appId, target: u.email }); startSession(req, res, u);
     return send(res, 201, userOut(u));
   }
   if (!me) throw new HttpError(401, 'Not signed in');
@@ -1135,6 +1150,18 @@ async function generateApi(req, res, parts, me) {
   }
 }
 
+// ---------- audit helpers (#36) ----------
+function setActor(u) { const s = als.getStore(); if (s && u) s.me = { id: u.id, name: u.name }; }
+function audit(action, details) { ctx.auditLog?.(action, details); }
+// Design changes are saved on almost every edit in the builder; log at most one entry per app and person per minute.
+const lastDesignAudit = new Map();
+function auditDesign(appId, name, created, me) {
+  const k = appId + '|' + me.id, now = Date.now();
+  if (!created && now - (lastDesignAudit.get(k) || 0) < 60e3) return;
+  lastDesignAudit.set(k, now);
+  audit(created ? 'app.created' : 'app.design_changed', { appId, target: name });
+}
+
 // ---------- modules ----------
 // Features added after the core live in lib/*.js. Each gets this shared context and may return a
 // `handle(req, res, parts, url, me)` that answers a request (returns true) or passes it on (false).
@@ -1143,10 +1170,11 @@ const ctx = {
   version: VERSION, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, dbPath: DB_PATH, APP_URL, isEmpty,
   recOut, fullApp, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
   currentUser, startSession, userOut, hashPassword, checkPassword, rateLimit, postWebhook, isPrivateIp, guardedLookup,
-  schedulerLastTick: () => schedulerLastTick,
+  schedulerLastTick: () => schedulerLastTick, als,
 };
 const modules = [];
 const addModule = (m) => { const mod = m(ctx); if (mod) modules.push(mod); return mod; };
+addModule(require('./lib/audit'));      // first: installs the record-history triggers
 ctx.ops = addModule(require('./lib/ops'));
 
 // ---------- HTTP ----------
@@ -1194,6 +1222,7 @@ async function handler(req, res) {
         if (['POST', 'PATCH', 'PUT'].includes(req.method) && !ct.includes('application/json') && !ctx.allowsRawBody?.(parts, ct)) throw new HttpError(415, 'Send JSON');
       }
       me = currentUser(req);
+      setActor(me);
       for (const m of modules) if (m.handle && await m.handle(req, res, parts, url, me)) return;
       if (parts[1] === 'apps') { if (!me) throw new HttpError(401, 'Not signed in'); return await appsApi(req, res, parts, url, me); }
       if (parts[1] === 'portal') return await portalApi(req, res, parts, me);
@@ -1217,9 +1246,10 @@ async function handler(req, res) {
     if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Server error' });
   }
 }
+const withContext = (req, res) => als.run({ me: null, ip: req.socket.remoteAddress }, () => handler(req, res));
 const server = TLS
-  ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) }, handler)
-  : http.createServer(handler);
+  ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) }, withContext)
+  : http.createServer(withContext);
 server.listen(PORT, HOST, () => {
   const where = `${TLS ? 'https' : 'http'}://${HOST}:${PORT}`;
   console.log(`AppForge running at ${where}`);

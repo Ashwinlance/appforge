@@ -88,6 +88,7 @@ module.exports = function ops(ctx) {
     if (sha(file) !== m.sha256) throw new HttpError(409, 'Backup file is damaged (checksum mismatch) – not restored');
     const safety = await createBackup('pre-restore', by);
     db.exec('PRAGMA foreign_keys = OFF');
+    ctx.pauseHistory?.(true);                 // the restore itself isn't a record change
     db.prepare('ATTACH DATABASE ? AS bk').run(file);
     try {
       const mine = new Set(userTables(db)), theirs = userTables(db, 'bk');
@@ -107,13 +108,14 @@ module.exports = function ops(ctx) {
         if (bad.length) throw new Error(`restored data has ${bad.length} broken references`);
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); throw e; }
-    } finally { db.exec('DETACH DATABASE bk'); db.exec('PRAGMA foreign_keys = ON'); }
+    } finally { db.exec('DETACH DATABASE bk'); db.exec('PRAGMA foreign_keys = ON'); ctx.pauseHistory?.(false); }
     // uploaded files: replace with the backup's copy
     fs.rmSync(ctx.uploadDir, { recursive: true, force: true });
     copyDir(path.join(dir, 'uploads'), ctx.uploadDir);
     fs.mkdirSync(ctx.uploadDir, { recursive: true });
     ctx.afterRestore?.();
     log.warn('backup restored', { backup: name, by, safetyBackup: safety.name });
+    ctx.auditLog?.('backup.restored', { target: name, safetyBackup: safety.name });
     return { restored: name, safetyBackup: safety.name };
   }
   // daily automatic backup
@@ -163,11 +165,11 @@ module.exports = function ops(ctx) {
     if (what === 'logs' && m === 'GET') return send(res, 200, log.recent(Math.min(+url.searchParams.get('limit') || 200, 1000), url.searchParams.get('level') || undefined)), true;
     if (what === 'backups') {
       if (!name && m === 'GET') return send(res, 200, { dir: BACKUP_DIR, keep: KEEP, hour: HOUR, backups: listBackups() }), true;
-      if (!name && m === 'POST') return send(res, 201, await createBackup('manual', me.email)), true;
+      if (!name && m === 'POST') { const b = await createBackup('manual', me.email); ctx.auditLog?.('backup.created', { target: b.name }); return send(res, 201, b), true; }
       if (name && action === 'restore' && m === 'POST') { await readBody(req); return send(res, 200, await restoreBackup(name, me.email)), true; }
       if (name && !action && m === 'DELETE') {
         if (!NAME.test(name) || !fs.existsSync(path.join(BACKUP_DIR, name))) throw new HttpError(404, 'Backup not found');
-        fs.rmSync(path.join(BACKUP_DIR, name), { recursive: true, force: true }); log.info('backup deleted', { backup: name, by: me.email });
+        fs.rmSync(path.join(BACKUP_DIR, name), { recursive: true, force: true }); log.info('backup deleted', { backup: name, by: me.email }); ctx.auditLog?.('backup.deleted', { target: name });
         return send(res, 204), true;
       }
     }

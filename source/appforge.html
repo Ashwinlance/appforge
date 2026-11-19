@@ -752,7 +752,16 @@ function saveReport(){const a=app(),d=RP;if(!d.name)return toast('Name the repor
   if(r){Object.assign(r,d);delete r.filter}else{d.id=uid();a.reports.push(d)}
   save();closeModal();V.qf=null;go({sec:'report',id:d.id})}
 function delReport(id){if(!confirm('Delete this report? Records are kept.'))return;const a=app();a.reports=a.reports.filter(r=>r.id!==id);a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.reportId!==id));save();go({sec:'forms',id:null})}
-function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&a.records[formId].find(r=>r.id===recId);modal(`<h3>${rc?'Edit':'Add'} ${esc(f.name)} record</h3>`+formHTML(a,f,rc?rc.data:{},recId))}
+function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&a.records[formId].find(r=>r.id===recId);
+  modal(`<div class="row"><h3 style="flex:1">${rc?'Edit':'Add'} ${esc(f.name)} record</h3>${rc&&API?`<button class="sm" onclick="showHistory('${formId}','${recId}')">History</button>`:''}</div>`+formHTML(a,f,rc?rc.data:{},recId))}
+// Record history (#36): who changed what, newest first.
+async function showHistory(formId,recId){const a=app(),f=form(a,formId);
+  let h;try{h=await call('GET',`api/apps/${a.id}/records/${recId}/history`)}catch(e){return toast(e.message)}
+  const label=n=>f.fields.find(x=>x.name===n)?.label||n,val=(n,v)=>{const x=f.fields.find(y=>y.name===n);return v==null||v===''?'<span class="muted">empty</span>':x?display(a,x,v):esc(JSON.stringify(v))};
+  const verb={create:'created it',update:'changed',delete:'deleted it'};
+  modal(`<div class="row"><h3 style="flex:1">History</h3><button class="sm" onclick="recordModal('${formId}','${recId}')">Back</button></div>
+  ${h.length?h.map(e=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(e.by||'system')}</b> ${verb[e.action]||esc(e.action)} <span class="muted">· ${new Date(e.at).toLocaleString()}</span>
+    ${e.action==='update'?`<table style="margin-top:4px">${Object.entries(e.changes).map(([k,[o,n]])=>`<tr><td class="muted" style="width:30%">${esc(label(k))}</td><td>${val(k,o)} → ${val(k,n)}</td></tr>`).join('')}</table>`:''}</div>`).join(''):'<p class="muted">No history yet.</p>'}`)}
 function dupRecord(fid,rid){const a=app();const r=a.records[fid].find(x=>x.id===rid);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:JSON.parse(JSON.stringify(r.data))});save();render()}
 function delRecord(fid,rid){if(!confirm('Delete this record?'))return;const a=app();a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
 function exportCSV(rid){const a=app(),r=a.reports.find(x=>x.id===rid);const [f,list]=rows(a,r);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';

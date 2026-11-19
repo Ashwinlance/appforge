@@ -11,6 +11,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | BLOCKED (needs something outside this machine) | 1 |
 | IN PROGRESS / NOT STARTED | 21 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
+| Bugs found during the mission | 2 fixed (backup names; sync edit dropped unsent fields) |
 | **Verified completion** | **28 / 50 = 56%** |
 
 ## Phase log
@@ -43,7 +44,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 33 | Integrations | NOT STARTED | | | | |
 | 34 | Additional field types | NOT STARTED | | | | |
 | 35 | Additional report types | NOT STARTED | | | | |
-| 36 | Record history / audit trail | NOT STARTED | | | | |
+| 36 | Record history / audit trail | VERIFIED | lib/audit.js (DB triggers + request context), server.js (17 audit points), lib/ops.js, appforge.html (History), public/admin.js (Audit log) | tests/audit.test.js (7 tests) + browser | Pass | – |
 | 37 | 2FA, SSO, passkeys | NOT STARTED | | | | |
 | 38 | AI assistant and agents | NOT STARTED | | | | |
 | 39 | MCP access | NOT STARTED | | | | |

@@ -50,4 +50,35 @@
   Object.defineProperty(window, 'SYS', { get: () => SYS, set: (v) => { SYS = v; } });
   EXT.pages.system = () => (ME?.role === 'admin' ? renderSystem() : '<div class="card">Admins only.</div>');
   EXT.links.push({ sec: 'system', label: 'System', roles: ['admin'] });
+
+  // ---- audit log (#36) ----
+  let AUD = null; const af = { action: '', q: '' };
+  async function loadAudit(more) {
+    const p = new URLSearchParams({ limit: '100' });
+    if (af.action) p.set('action', af.action); if (af.q) p.set('q', af.q);
+    if (more && AUD?.entries.length) p.set('before', AUD.entries.at(-1).id);
+    try { const r = await call('GET', 'api/admin/audit?' + p); AUD = more ? { ...r, entries: [...AUD.entries, ...r.entries], end: r.entries.length < 100 } : { ...r, end: r.entries.length < 100 }; }
+    catch (e) { toast(e.message); AUD = { actions: [], entries: [], end: true }; }
+    render();
+  }
+  const DESC = { 'auth.login': 'signed in', 'auth.login_failed': 'failed sign-in', 'auth.logout': 'signed out', 'auth.setup': 'created the first admin', 'auth.password_reset': 'reset password by email', 'auth.password_changed': 'changed password',
+    'apikey.created': 'created an API key', 'apikey.revoked': 'revoked an API key', 'user.created': 'added a user', 'user.updated': 'changed a user', 'user.deleted': 'deleted a user',
+    'app.created': 'created an app', 'app.design_changed': 'changed app design', 'app.deleted': 'deleted an app', 'approval.decided': 'decided an approval', 'portal.signup': 'signed up on a portal',
+    'backup.created': 'made a backup', 'backup.restored': 'restored a backup', 'backup.deleted': 'deleted a backup' };
+  function renderAudit() {
+    if (!AUD) { loadAudit(); return '<div class="muted">Loading…</div>'; }
+    return `<div class="top"><h1>Audit log</h1><button onclick="audLoad()">Refresh</button></div>
+    <div class="row" style="margin-bottom:12px"><select style="width:auto" onchange="audFilter('action',this.value)"><option value="">All events</option>${AUD.actions.map((a) => `<option value="${esc(a)}" ${a === af.action ? 'selected' : ''}>${esc(DESC[a] || a)}</option>`).join('')}</select>
+      <input style="max-width:240px" placeholder="Search person, email, app…" value="${esc(af.q)}" onchange="audFilter('q',this.value)"></div>
+    <div class="card tablewrap">${AUD.entries.length ? `<table><thead><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th><th>IP</th></tr></thead><tbody>${AUD.entries.map((e) => `<tr>
+      <td style="white-space:nowrap">${new Date(e.at).toLocaleString()}</td><td>${esc(e.actor_name || '–')}</td>
+      <td style="color:${/failed/.test(e.action) ? 'var(--danger)' : 'inherit'}">${esc(DESC[e.action] || e.action)}${e.target ? `<div class="muted">${esc(e.target)}</div>` : ''}</td>
+      <td class="muted" style="font-size:12px;word-break:break-word">${e.details ? esc(Object.entries(e.details).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' → ') : typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ')) : ''}</td>
+      <td class="muted">${esc((e.ip || '').replace('::ffff:', ''))}</td></tr>`).join('')}</tbody></table>
+      ${AUD.end ? '' : '<div style="text-align:center;margin-top:10px"><button onclick="audLoad(true)">Load older</button></div>'}` : '<span class="muted">No matching events.</span>'}</div>`;
+  }
+  window.audLoad = (more) => loadAudit(more);
+  window.audFilter = (k, v) => { af[k] = v; loadAudit(); };
+  EXT.pages.audit = () => (ME?.role === 'admin' ? renderAudit() : '<div class="card">Admins only.</div>');
+  EXT.links.push({ sec: 'audit', label: 'Audit log', roles: ['admin'] });
 })();
