@@ -1,0 +1,43 @@
+# systemd unit for AppForge. Installed by deploy/linux/install.sh to /etc/systemd/system/appforge.service.
+# Program files: /opt/appforge (read-only to the service). Data: /var/lib/appforge. Settings: /etc/appforge/appforge.env
+[Unit]
+Description=AppForge low-code platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=appforge
+Group=appforge
+WorkingDirectory=/opt/appforge
+ExecStart=/usr/bin/node /opt/appforge/server.js
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=5178
+Environment=DATA_DIR=/var/lib/appforge
+Environment=DB=/var/lib/appforge/appforge.db
+# Secrets (SMTP_PASS, ANTHROPIC_API_KEY…) and other settings go here, readable by root only:
+EnvironmentFile=-/etc/appforge/appforge.env
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+KillSignal=SIGTERM
+
+# Hardening: the service can only write to its data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/appforge
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictNamespaces=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

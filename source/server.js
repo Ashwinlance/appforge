@@ -27,6 +27,14 @@ log.init(process.env.LOG_DIR || path.join(DATA_DIR, 'logs'));
 
 const PORT = +process.env.PORT || 5178;
 const HOST = process.env.HOST || '127.0.0.1';
+// Behind a reverse proxy (nginx, Caddy, IIS…) set TRUST_PROXY=true so the visitor's address and HTTPS come from the
+// proxy's X-Forwarded-For / X-Forwarded-Proto headers. Without it those headers are ignored, so they can't be spoofed.
+const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
+function clientIp(req) {
+  if (TRUST_PROXY) { const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean); if (xff.length) return xff[xff.length - 1]; }
+  return req.socket.remoteAddress;
+}
+const isHttps = (req) => !!req.socket.encrypted || (TRUST_PROXY && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
 const SESSION_DAYS = 7;
 const ROLES = ['admin', 'developer', 'user', 'portal']; // portal = external customer; only sees /portal/:app
 const DB_PATH = process.env.DB || path.join(__dirname, 'appforge.db');
@@ -232,7 +240,7 @@ function cookies(req) { return Object.fromEntries((req.headers.cookie || '').spl
 function startSession(req, res, user) {
   const token = crypto.randomBytes(32).toString('hex');
   q.newSession.run(sha256(token), user.id, Date.now() + SESSION_DAYS * 864e5);
-  const secure = req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted ? '; Secure' : '';
+  const secure = isHttps(req) ? '; Secure' : '';
   res.setHeader('Set-Cookie', `af_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`);
   return token;
 }
@@ -619,7 +627,7 @@ async function authApi(req, res, parts, me) {
   }
   if (p === 'login' && m === 'POST') {
     const b = await readBody(req);
-    const key = req.socket.remoteAddress + '|' + String(b.email).toLowerCase();
+    const key = clientIp(req) + '|' + String(b.email).toLowerCase();
     loginGuard(key);
     const u = q.userByEmail.get(String(b.email || '').trim());
     if (!u || !checkPassword(String(b.password || ''), u.password)) { loginFailed(key); audit('auth.login_failed', { target: String(b.email || '').slice(0, 120) }); throw new HttpError(401, 'Wrong email or password'); }
@@ -637,7 +645,7 @@ async function authApi(req, res, parts, me) {
   // Forgot password: emails a one-hour, single-use link. The answer is the same whether or not the
   // account exists, so this can't be used to find out who has an account.
   if (p === 'forgot' && m === 'POST') {
-    rateLimit('forgot|' + req.socket.remoteAddress, 5, 15 * 60e3, 'Too many reset requests. Try again in 15 minutes.');
+    rateLimit('forgot|' + clientIp(req), 5, 15 * 60e3, 'Too many reset requests. Try again in 15 minutes.');
     const b = await readBody(req);
     const u = q.userByEmail.get(String(b.email || '').trim());
     if (u) {
@@ -652,7 +660,7 @@ async function authApi(req, res, parts, me) {
     return send(res, 200, { ok: true });
   }
   if (p === 'reset' && m === 'POST') {
-    rateLimit('reset|' + req.socket.remoteAddress, 10, 15 * 60e3, 'Too many attempts. Try again in 15 minutes.');
+    rateLimit('reset|' + clientIp(req), 10, 15 * 60e3, 'Too many attempts. Try again in 15 minutes.');
     const b = await readBody(req);
     const r = q.reset.get(sha256(String(b.token || '')));
     if (!r || r.used || r.expires_at < Date.now()) throw new HttpError(400, 'This reset link is invalid or has expired. Ask for a new one.');
@@ -1054,7 +1062,7 @@ async function portalApi(req, res, parts, me) {
   if (sub === 'info' && m === 'GET') return send(res, 200, { name: row.name, title: p.title || row.name, welcome: p.welcome || '', allowSignup: !!p.allowSignup });
   if (sub === 'signup' && m === 'POST') {
     if (!p.allowSignup) throw new HttpError(403, 'Sign-up is closed. Contact us for an account.');
-    const ip = req.socket.remoteAddress, s = signups.get(ip);
+    const ip = clientIp(req), s = signups.get(ip);
     if (s && s.until > Date.now() && s.n >= 20) throw new HttpError(429, 'Too many sign-ups. Try again later.');
     signups.set(ip, { n: (s && s.until > Date.now() ? s.n : 0) + 1, until: Date.now() + 15 * 60e3 });
     const b = await readBody(req);
@@ -1189,7 +1197,7 @@ function securityHeaders(res) {
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
-  if (TLS || process.env.TRUST_PROXY === 'true') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  if (TLS || TRUST_PROXY) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 }
 function serveStatic(res, file) {
   const type = TYPES[path.extname(file)];
@@ -1245,18 +1253,41 @@ async function handler(req, res) {
     if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Server error' });
   }
 }
-const withContext = (req, res) => als.run({ me: null, ip: req.socket.remoteAddress }, () => handler(req, res));
-const server = TLS
-  ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) }, withContext)
-  : http.createServer(withContext);
+const withContext = (req, res) => als.run({ me: null, ip: clientIp(req) }, () => handler(req, res));
+// Production safety: never send passwords and session cookies in plain text over a network.
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '::1'];
+if (process.env.NODE_ENV === 'production' && !LOCAL_HOSTS.includes(HOST) && !TLS && !TRUST_PROXY && process.env.ALLOW_INSECURE_HTTP !== 'true') {
+  console.error(`Refusing to start: NODE_ENV=production and HOST=${HOST} without HTTPS.\nSet TLS_CERT and TLS_KEY, or run behind an HTTPS proxy with TRUST_PROXY=true (and HOST=127.0.0.1).\nTo override (not recommended) set ALLOW_INSECURE_HTTP=true.`);
+  process.exit(1);
+}
+let server;
+try {
+  server = TLS
+    ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY), minVersion: 'TLSv1.2' }, withContext)
+    : http.createServer(withContext);
+} catch (e) { console.error(`Can't load the HTTPS certificate or key: ${e.message}`); process.exit(1); }
+// Optional: with HTTPS on, also answer plain HTTP on HTTP_REDIRECT_PORT (e.g. 80) with a redirect to HTTPS.
+let redirector = null;
+if (TLS && process.env.HTTP_REDIRECT_PORT) {
+  redirector = http.createServer((req, res) => {
+    const host = String(req.headers.host || HOST).replace(/:\d+$/, '').replace(/[^A-Za-z0-9.\-\[\]:]/g, '');
+    const base = /^https:\/\//.test(APP_URL) ? APP_URL : `https://${host}${PORT === 443 ? '' : ':' + PORT}`;   // the configured public address wins
+    res.writeHead(301, { Location: base + (String(req.url || '/').startsWith('/') ? req.url : '/') }); res.end();
+  });
+  redirector.on('error', (e) => log.error('HTTP redirect listener failed', { err: e }));
+  redirector.listen(+process.env.HTTP_REDIRECT_PORT, HOST);
+}
+server.on('error', (e) => { console.error(`Can't listen on ${HOST}:${PORT}: ${e.message}`); log.error('listen failed', { err: e }); process.exit(1); });
 Promise.all(modules.map((m) => m.ready)).then(() => server.listen(PORT, HOST, () => {
   const where = `${TLS ? 'https' : 'http'}://${HOST}:${PORT}`;
   console.log(`AppForge running at ${where}`);
-  log.info('server started', { url: where, version: VERSION, settingsFile: settings.file, node: process.version });
+  for (const w of config.warnings()) console.warn('  ! ' + w);
+  log.info('server started', { url: where, version: VERSION, settingsFile: settings.file, node: process.version, warnings: config.warnings() });
 }));
 // Graceful stop: finish requests in flight, then close the database cleanly.
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
   log.info('server stopping', { signal: sig });
+  redirector?.close();
   server.close(() => { try { db.close(); } catch {} log.close(); process.exit(0); });
   setTimeout(() => process.exit(0), 5000).unref();
 });

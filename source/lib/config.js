@@ -30,6 +30,8 @@ function warnings() {
   if ((process.env.HOST || '127.0.0.1') !== '127.0.0.1' && !tls && !proxy) w.push(`Listening on ${process.env.HOST} without HTTPS – passwords would travel unencrypted.`);
   if (!process.env.SMTP_HOST) w.push('Email is not set up (SMTP_HOST), so emails are only logged.');
   if (process.env.ALLOW_PRIVATE_WEBHOOKS === 'true') w.push('ALLOW_PRIVATE_WEBHOOKS is on – webhooks and scripts can reach internal addresses.');
+  if (process.env.ALLOW_INSECURE_HTTP === 'true') w.push('ALLOW_INSECURE_HTTP is on – the production HTTPS check is disabled.');
+  if (proxy && (process.env.HOST || '127.0.0.1') === '0.0.0.0') w.push('TRUST_PROXY is on while listening on all addresses – anyone who can reach the port directly can fake their IP address. Use HOST=127.0.0.1 behind the proxy.');
   if (!prod) w.push('NODE_ENV is not "production".');
   return w;
 }

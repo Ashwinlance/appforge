@@ -1,0 +1,71 @@
+# AppForge – configuration
+
+AppForge reads its settings from, in order of priority:
+
+1. **Environment variables** (e.g. set by the service, `/etc/appforge/appforge.env`, or your shell)
+2. **`source/config/local.json`**: a JSON object of `"NAME": value` pairs. It is git-ignored, so passwords never reach source control. Start from `source/config/local.example.json`.
+3. Built-in defaults.
+
+Set `APPFORGE_CONFIG` to use a different settings file. Relative paths (`DB`, `DATA_DIR`, `TLS_CERT`, `TLS_KEY`, `LOG_DIR`, `BACKUP_DIR`) are relative to the `source/` folder. Restart AppForge after changing settings. The **System** page (admins) lists anything that still needs attention before going live.
+
+## Server and HTTPS
+
+| Setting | Default | What it does |
+|---|---|---|
+| `NODE_ENV` | – | Set to `production` on a live server. In production AppForge refuses to start on a non-local `HOST` without HTTPS (see `ALLOW_INSECURE_HTTP`). |
+| `HOST` | `127.0.0.1` | Address to listen on. Keep `127.0.0.1` behind a reverse proxy; `0.0.0.0` listens on all networks. |
+| `PORT` | `5178` | Port to listen on. |
+| `APP_URL` | `http://HOST:PORT` | Public address, used in email links and the HTTPS redirect. Example: `https://appforge.example.com`. |
+| `TLS_CERT`, `TLS_KEY` | – | PEM certificate (full chain) and private key. When both are set AppForge serves HTTPS itself (TLS 1.2+), sends HSTS and marks cookies `Secure`. |
+| `HTTP_REDIRECT_PORT` | – | With HTTPS on, also listen for plain HTTP on this port (e.g. `80`) and redirect to HTTPS. |
+| `TRUST_PROXY` | `false` | Set `true` only when AppForge sits behind your own reverse proxy (nginx, Caddy, IIS). The visitor's address then comes from the **last** `X-Forwarded-For` entry and HTTPS from `X-Forwarded-Proto`. Without it those headers are ignored, so they can't be faked. |
+| `ALLOW_INSECURE_HTTP` | `false` | Overrides the production HTTPS check. Not recommended: passwords and session cookies would cross the network unencrypted. |
+
+## Data, backups and logs
+
+| Setting | Default | What it does |
+|---|---|---|
+| `DB` | `source/appforge.db` | SQLite database file. For services, put it in the data folder: `data/appforge.db`. |
+| `DATA_DIR` | `source/data` | Uploads, logs and backups live here unless set separately. |
+| `BACKUP_DIR` | `DATA_DIR/backups` | Where backups are written. Prefer a different disk. |
+| `BACKUP_HOUR` | `2` | Hour (server time, 0–23) of the daily automatic backup. `-1` turns automatic backups off. |
+| `BACKUP_KEEP` | `14` | Automatic backups to keep. Manual and pre-restore backups are never deleted automatically. |
+| `LOG_DIR` | `DATA_DIR/logs` | Daily JSON-lines log files `appforge-YYYY-MM-DD.log`. |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+| `LOG_RETENTION_DAYS` | `14` | Older log files are deleted. |
+| `LOG_REQUESTS` | `false` | `true` logs every request (otherwise only errors and requests slower than 2 s). |
+| `LOG_CONSOLE` | `false` | `true` also prints info/debug log lines to the console (warnings and errors always are). |
+| `AUDIT_RETENTION_DAYS` | `365` | Record history and the audit log are kept this long. |
+
+## Email
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SMTP_HOST` | – | Mail server. Without it emails are only written to the log. |
+| `SMTP_PORT` | `587` | |
+| `SMTP_SECURE` | `false` | `true` for implicit TLS (usually port 465). Port 587 upgrades with STARTTLS automatically. |
+| `SMTP_USER`, `SMTP_PASS` | – | Mail account. **Secret**: keep in `config/local.json` or the service's environment file, never in source. |
+| `MAIL_FROM` | `AppForge <no-reply@localhost>` | Sender shown on emails. |
+
+## AI app generator
+
+| Setting | Default | What it does |
+|---|---|---|
+| `AI_PROVIDER` | `ollama` | `ollama` (local model, nothing leaves the machine) or `anthropic` (Claude API). |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server. |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Default local model (can also be picked in the generator). |
+| `ANTHROPIC_API_KEY` | – | Needed for `AI_PROVIDER=anthropic`. **Secret.** |
+
+## Scripts, webhooks and integrations
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SCRIPT_TIMEOUT_MS` | `1000` | CPU time limit for a before-save script. |
+| `SCRIPT_ASYNC_TIMEOUT_MS` | `30000` | Time limit for an after-save script, including its HTTP calls. |
+| `ALLOW_PRIVATE_WEBHOOKS` | `false` | `true` lets webhooks and scripts call private/internal addresses (localhost, 10.x, 192.168.x…). Off by default to prevent server-side request forgery. |
+
+## Secrets checklist
+
+- Never commit `config/local.json`, certificates or keys. `.gitignore` already excludes them.
+- On Linux the service reads secrets from `/etc/appforge/appforge.env` (mode 600, root only).
+- On Windows restrict `config\local.json` to administrators and the service account: `icacls config\local.json /inheritance:r /grant Administrators:F "NT AUTHORITY\LocalService:R"`.

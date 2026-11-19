@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 34 |
+| VERIFIED | 35 |
 | BLOCKED (needs something outside this machine) | 1 |
-| IN PROGRESS / NOT STARTED | 15 |
+| IN PROGRESS / NOT STARTED | 14 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
-| Bugs found during the mission | 6 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel) |
-| **Verified completion** | **34 / 50 = 68%** |
+| Bugs found during the mission | 7 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout) |
+| **Verified completion** | **35 / 50 = 70%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -52,7 +52,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 41 | Staging / production publishing | NOT STARTED | | | | |
 | 42 | Backup and restore | VERIFIED | lib/ops.js, public/admin.js, server.js | tests/ops.test.js (4 tests) + browser restore | Pass | – |
 | 43 | Monitoring, health, logs | VERIFIED | lib/log.js, lib/ops.js, public/admin.js | tests/ops.test.js (3 tests) + browser | Pass | – |
-| 44 | Production deployment | IN PROGRESS | lib/config.js, server.js (HTTPS, headers, graceful stop) | tests/ops.test.js (2 tests) | Pass | HTTPS test, service scripts, deployment guide |
+| 44 | Production deployment | VERIFIED | lib/config.js, server.js (HTTPS with TLS 1.2+, HTTP→HTTPS redirect, TRUST_PROXY-aware client IP and HTTPS detection, production refuses plain HTTP on public addresses, clear startup errors, startup warnings), config/local.example.json, deploy/windows/*.ps1, deploy/linux/appforge.service + install.sh, deploy/nginx/appforge.conf, documentation/CONFIGURATION.md, documentation/DEPLOYMENT.md | tests/deploy.test.js (6 tests) + tests/ops.test.js (2) | Pass | Service scripts were syntax-checked and the Windows installer dry-run (-WhatIf); they were not installed on this PC (needs admin rights) and the systemd unit was not run on a Linux host. Certificate validation in the HTTPS test is skipped on this PC because Avast re-signs localhost TLS; all other HTTPS checks ran. |
 | 45 | Large-data support | NOT STARTED | | | | |
 | 46 | Record templates / PDF / print | NOT STARTED | | | | |
 | 47 | Internationalization | NOT STARTED | | | | |
