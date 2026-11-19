@@ -202,7 +202,7 @@ function renderSide(){
   }
   if(ME){
     const G=(sec,txt)=>`<a class="${V.sec===sec?'on':''}" onclick="USERS=null;INBOX=null;go({appId:null,sec:'${sec}',id:null})">${txt}</a>`;
-    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`My approvals${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+G('account','My account')+`<a onclick="logout()">Sign out</a>`;
+    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`My approvals${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+EXT.links.filter(l=>!l.roles||l.roles.includes(ME.role)).map(l=>G(l.sec,l.label)).join('')+G('account','My account')+`<a onclick="logout()">Sign out</a>`;
   }
   document.getElementById('side').innerHTML=h+'</div>';
 }
@@ -1045,6 +1045,7 @@ function render(){
   if(!V.appId&&V.sec==='users'&&ME?.role!=='admin')V.sec='home';
   renderSide();
   const m=document.getElementById('main');
+  if(!V.appId&&EXT.pages[V.sec])return m.innerHTML=EXT.pages[V.sec]();
   if(!V.appId)return m.innerHTML=V.sec==='users'?renderUsers():V.sec==='account'&&ME?renderAccount():V.sec==='inbox'&&ME?renderInbox():V.sec==='email'&&ME?.role==='admin'?renderEmail():renderHome();
   const a=app();
   if(V.sec==='entry'&&!form(a,V.id))V.sec='forms';
@@ -1206,7 +1207,10 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
   try{const r=await pfetch('PATCH',`/api/portal/${encodeURIComponent(PT.appId)}/forms/${fid}/records/${rid}`,{data:d});closeModal();
     toast(r.messages.length?r.messages.join(' · '):'Saved');await portalData()}catch(err){toast(err.message)}}
 
-if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();
+// Extension points for the feature modules in /static/*.js: extra top-level pages and sidebar links.
+const EXT={pages:{},links:[]};
 </script>
+<script src="/static/admin.js"></script>
+<script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

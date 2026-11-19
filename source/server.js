@@ -1,6 +1,6 @@
 // AppForge server: serves the builder UI, stores apps + records in SQLite, handles users and roles.
-// Needs Node 22.13+ (built-in node:sqlite). No npm packages.
-// Run: node server.js   (env: PORT=5178, HOST=127.0.0.1, DB=appforge.db)
+// Needs Node 22.13+ (built-in node:sqlite).
+// Run: node server.js   Settings: environment variables or config/local.json – see documentation/CONFIGURATION.md
 //
 // Roles:
 //   admin     – everything, plus managing users
@@ -17,12 +17,21 @@ const https = require('node:https');
 const net = require('node:net');
 const dns = require('node:dns');
 const { DatabaseSync } = require('node:sqlite');
+const config = require('./lib/config');
+const settings = config.load(__dirname);               // must run before any setting is read
+const log = require('./lib/log');
+const VERSION = require('./package.json').version || '0.0.0';
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+log.init(process.env.LOG_DIR || path.join(DATA_DIR, 'logs'));
 
 const PORT = +process.env.PORT || 5178;
 const HOST = process.env.HOST || '127.0.0.1';
 const SESSION_DAYS = 7;
 const ROLES = ['admin', 'developer', 'user', 'portal']; // portal = external customer; only sees /portal/:app
-const db = new DatabaseSync(process.env.DB || path.join(__dirname, 'appforge.db'));
+const DB_PATH = process.env.DB || path.join(__dirname, 'appforge.db');
+const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
 PRAGMA journal_mode = WAL;
@@ -375,7 +384,7 @@ async function processMail() {
         q.markEmail.run(a >= 3 ? 'failed' : 'queued', String(err.message).slice(0, 300), a, Date.now() + 2 ** a * 60e3, null, e.id);
       }
     }
-  } catch (err) { console.error('mail:', err); } finally { mailBusy = false; }
+  } catch (err) { log.error('mail queue failed', { err }); } finally { mailBusy = false; }
 }
 const kickMail = () => setImmediate(processMail);
 setInterval(processMail, 30e3).unref();
@@ -909,9 +918,11 @@ function runDateSchedule(appId, def, wf, since, now) {
 }
 const schedSig = (wf) => JSON.stringify([wf.formId, wf.schedule, wf.cond]);
 let ticking = false;
+let schedulerLastTick = 0;
 function schedulerTick() {
   if (ticking) return;
   ticking = true;
+  schedulerLastTick = Date.now();
   const now = Date.now();
   try {
     for (const row of q.apps.all()) {
@@ -929,7 +940,7 @@ function schedulerTick() {
         } catch (e) { logRun(row.id, wf, null, 'schedule', false, e.message); }
       }
     }
-  } catch (e) { console.error('scheduler:', e); } finally { ticking = false; }
+  } catch (e) { log.error('scheduler failed', { err: e }); } finally { ticking = false; }
 }
 setInterval(schedulerTick, 20e3).unref();
 setTimeout(schedulerTick, 1000).unref(); // also catches up once on missed runs after a restart
@@ -1124,20 +1135,66 @@ async function generateApi(req, res, parts, me) {
   }
 }
 
+// ---------- modules ----------
+// Features added after the core live in lib/*.js. Each gets this shared context and may return a
+// `handle(req, res, parts, url, me)` that answers a request (returns true) or passes it on (false).
+const ctx = {
+  db, q, tx, send, readBody, HttpError, need, canBuild, canSeeApp, newId, sha256, log, config, settingsFile: settings.file,
+  version: VERSION, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, dbPath: DB_PATH, APP_URL, isEmpty,
+  recOut, fullApp, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
+  currentUser, startSession, userOut, hashPassword, checkPassword, rateLimit, postWebhook, isPrivateIp, guardedLookup,
+  schedulerLastTick: () => schedulerLastTick,
+};
+const modules = [];
+const addModule = (m) => { const mod = m(ctx); if (mod) modules.push(mod); return mod; };
+ctx.ops = addModule(require('./lib/ops'));
+
 // ---------- HTTP ----------
 const page = path.join(__dirname, 'appforge.html');
-http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-  const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const TLS = process.env.TLS_CERT && process.env.TLS_KEY;
+// Content-Security-Policy: the UI uses inline handlers, so scripts/styles allow 'unsafe-inline', but nothing may
+// load from other sites except map tiles, forms can't post elsewhere, and the page can't be framed.
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+function securityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  if (TLS || process.env.TRUST_PROXY === 'true') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+}
+function serveStatic(res, file) {
+  const type = TYPES[path.extname(file)];
+  if (!type || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+  fs.createReadStream(file).pipe(res);
+  return true;
+}
+async function handler(req, res) {
+  const t0 = process.hrtime.bigint();
+  let me = null;
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    ctx.recordRequest?.(res.statusCode, ms);
+    if (res.statusCode >= 500 || ms > 2000 || process.env.LOG_REQUESTS === 'true')
+      log[res.statusCode >= 500 ? 'error' : 'info']('request', { method: req.method, path: req.url.split('?')[0].slice(0, 200), status: res.statusCode, ms: Math.round(ms), user: me?.id });
+  });
+  securityHeaders(res);
+  let url, parts;
+  try { url = new URL(req.url, 'http://x'); parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); }
+  catch { return send(res, 400, { error: 'Bad request' }); }
   try {
     if (parts[0] === 'api') {
-      // CSRF defence for cookie sessions: same-origin only, JSON bodies only.
+      // CSRF defence for cookie sessions: same-origin only, JSON bodies only (modules may allow other bodies, e.g. uploads).
       if (req.method !== 'GET') {
         const origin = req.headers.origin;
         if (origin && new URL(origin).host !== req.headers.host) throw new HttpError(403, 'Cross-site request blocked');
-        if (['POST', 'PATCH', 'PUT'].includes(req.method) && !(req.headers['content-type'] || '').includes('application/json')) throw new HttpError(415, 'Send JSON');
+        const ct = req.headers['content-type'] || '';
+        if (['POST', 'PATCH', 'PUT'].includes(req.method) && !ct.includes('application/json') && !ctx.allowsRawBody?.(parts, ct)) throw new HttpError(415, 'Send JSON');
       }
-      const me = currentUser(req);
+      me = currentUser(req);
+      for (const m of modules) if (m.handle && await m.handle(req, res, parts, url, me)) return;
       if (parts[1] === 'apps') { if (!me) throw new HttpError(401, 'Not signed in'); return await appsApi(req, res, parts, url, me); }
       if (parts[1] === 'portal') return await portalApi(req, res, parts, me);
       if (parts[1] === 'generate') { if (!me) throw new HttpError(401, 'Not signed in'); return await generateApi(req, res, parts, me); }
@@ -1145,13 +1202,33 @@ http.createServer(async (req, res) => {
       if (req.viaKey && parts[1] !== 'me') throw new HttpError(403, 'API keys can only be used for app data and approvals');
       return await authApi(req, res, parts, me);
     }
+    for (const m of modules) if (m.handle && await m.handle(req, res, parts, url, me)) return;
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/appforge.html' || /^\/portal\/[^/]+\/?$/.test(url.pathname))) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Frame-Options': 'DENY' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP });
       return fs.createReadStream(page).pipe(res);
+    }
+    if (req.method === 'GET' && parts[0] === 'static' && parts.length >= 2) {
+      const file = path.join(PUBLIC_DIR, ...parts.slice(1));
+      if (file.startsWith(PUBLIC_DIR + path.sep) && serveStatic(res, file)) return;
     }
     send(res, 404, { error: 'Not found' });
   } catch (e) {
-    if (!(e instanceof HttpError)) console.error(e);
-    send(res, e.status || 500, { error: e.status ? e.message : 'Server error' });
+    if (!(e instanceof HttpError)) log.error('unhandled error', { err: e, method: req.method, path: req.url.split('?')[0].slice(0, 200) });
+    if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Server error' });
   }
-}).listen(PORT, HOST, () => console.log(`AppForge running at http://${HOST}:${PORT}`));
+}
+const server = TLS
+  ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) }, handler)
+  : http.createServer(handler);
+server.listen(PORT, HOST, () => {
+  const where = `${TLS ? 'https' : 'http'}://${HOST}:${PORT}`;
+  console.log(`AppForge running at ${where}`);
+  log.info('server started', { url: where, version: VERSION, settingsFile: settings.file, node: process.version });
+});
+// Graceful stop: finish requests in flight, then close the database cleanly.
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
+  log.info('server stopping', { signal: sig });
+  server.close(() => { try { db.close(); } catch {} log.close(); process.exit(0); });
+  setTimeout(() => process.exit(0), 5000).unref();
+});
+process.on('unhandledRejection', (e) => log.error('unhandled promise rejection', { err: e instanceof Error ? e : new Error(String(e)) }));

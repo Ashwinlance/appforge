@@ -49,9 +49,9 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 39 | MCP access | NOT STARTED | | | | |
 | 40 | Native Android / iOS apps | NOT STARTED | | | | |
 | 41 | Staging / production publishing | NOT STARTED | | | | |
-| 42 | Backup and restore | NOT STARTED | | | | |
-| 43 | Monitoring, health, logs | NOT STARTED | | | | |
-| 44 | Production deployment | NOT STARTED | | | | |
+| 42 | Backup and restore | VERIFIED | lib/ops.js, public/admin.js, server.js | tests/ops.test.js (4 tests) + browser restore | Pass | – |
+| 43 | Monitoring, health, logs | VERIFIED | lib/log.js, lib/ops.js, public/admin.js | tests/ops.test.js (3 tests) + browser | Pass | – |
+| 44 | Production deployment | IN PROGRESS | lib/config.js, server.js (HTTPS, headers, graceful stop) | tests/ops.test.js (2 tests) | Pass | HTTPS test, service scripts, deployment guide |
 | 45 | Large-data support | NOT STARTED | | | | |
 | 46 | Record templates / PDF / print | NOT STARTED | | | | |
 | 47 | Internationalization | NOT STARTED | | | | |
