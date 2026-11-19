@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 37 |
+| VERIFIED | 38 |
 | BLOCKED (needs something outside this machine) | 1 |
-| IN PROGRESS / NOT STARTED | 12 |
+| IN PROGRESS / NOT STARTED | 11 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
 | Bugs found during the mission | 8 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout; composite field widgets inside <label> elements had their buttons clicked by any click in the field, e.g. finishing a signature cleared it – found and fixed before release) |
-| **Verified completion** | **37 / 50 = 74%** |
+| **Verified completion** | **38 / 50 = 76%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -43,7 +43,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 32 | Scripting (sandbox, functions, editor, debugger, external calls) | VERIFIED | public/formula.js, lib/scripting.js, lib/script-worker.js, lib/netguard.js, public/scripting-ui.js, appforge.html, server.js | tests/formula.test.js (7), tests/scripting.test.js (9) + browser (editor, test run, syntax check, functions, real save) | Pass | – |
 | 33 | Integrations | NOT STARTED | | | | |
 | 34 | Additional field types | VERIFIED | lib/fields.js (new: uploads with content sniffing, size/rate limits, uploader+app checks, sandboxed downloads, cleanup of unused uploads; validation of all new types), public/richtext.js (new: shared allowlist sanitizer), public/fields-ui.js (new: upload widgets, rich-text editor with sanitized paste/drop, signature pad, address, subform tables with live row formulas, subform column editor), public/formula.js (SUMOF, COUNTOF), server.js (hook, request app id, portal subFields), appforge.html (fieldBox, hooks), public/bigdata.js (CSV) | tests/fields.test.js (7: forged types, oversize, empty, path tricks in names, cross-user/cross-app/wrong-kind files, download headers, cleanup, 16 XSS payloads, signature/address/subform validation) + tests/fieldsui.test.js (4 headless-browser tests: builder, real file inputs, real paste, real mouse signature, live row formulas, display, lossless re-save) | Pass | Limits: file access is by app access + the unguessable file id (not record-level); files of deleted records are kept; uploads need the server (not browser-only mode); sub-field link names are fixed once created. |
-| 35 | Additional report types | NOT STARTED | | | | |
+| 35 | Additional report types | VERIFIED | public/reports-ui.js (new: calendar with multi-day records and overflow list, timeline with zoom/scroll/today line, pivot with row/column/grand totals, map with colour-by and record popups; report editor settings and checks), lib/query.js (two-key grouping, extra condition sets), public/bigdata.js (bigQuery), appforge.html (editor/renderer hooks, field-rename support, styles), public/vendor/leaflet (Leaflet 1.9.4, BSD-2-Clause, checksum verified against the npm registry) | tests/reports.test.js (11 headless-browser tests, each report type on a small form and on a large server-side form, values checked against expected data) | Pass | Limits: maps need latitude/longitude fields (no address geocoding) and an internet connection for OpenStreetMap tiles; calendars show up to 2,000 and timelines 500 records per view on large forms. |
 | 36 | Record history / audit trail | VERIFIED | lib/audit.js (DB triggers + request context), server.js (17 audit points), lib/ops.js, appforge.html (History), public/admin.js (Audit log) | tests/audit.test.js (7 tests) + browser | Pass | – |
 | 37 | 2FA, SSO, passkeys | NOT STARTED | | | | |
 | 38 | AI assistant and agents | NOT STARTED | | | | |

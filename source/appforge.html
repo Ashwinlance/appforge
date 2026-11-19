@@ -65,6 +65,23 @@ th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transf
 .modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}
 .rt h2,.rt h3,.rt h4,.rte-ed h3{margin:6px 0}.rt p,.rte-ed p{margin:4px 0}.rt ul,.rt ol,.rte-ed ul,.rte-ed ol{margin:4px 0;padding-left:22px}.rt blockquote{border-left:3px solid var(--line);margin:4px 0;padding-left:10px}
 .subf table input,.subf table select{padding:5px 7px}
+/* calendar, timeline, map (#35) */
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.calhead{font-size:12px;color:var(--muted);text-transform:uppercase;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.calday{min-height:96px;padding:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.calday.other{background:var(--bg)}.calday.other .calnum{color:var(--muted)}
+.calday.today .calnum{background:var(--accent);color:#fff;border-radius:10px;display:inline-block;padding:0 6px}
+.calnum{font-size:12px;margin-bottom:2px}
+.calchip{display:block;width:100%;text-align:left;color:#fff;border:0;border-radius:4px;padding:2px 6px;margin-top:2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
+.calmore{display:block;border:0;background:none;color:var(--accent);font-size:12px;padding:2px 4px;min-height:0}
+.tl{overflow-x:auto}.tlrow{display:flex;align-items:center;min-width:560px;border-bottom:1px solid var(--line)}
+.tllabel{width:180px;flex:none;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tltrack{position:relative;flex:1;height:30px}.tltrack>i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.tlaxis .tltrack span{position:absolute;top:6px;font-size:11px;color:var(--muted);white-space:nowrap;transform:translateX(2px)}
+.tltoday{position:absolute;top:0;bottom:0;border-left:2px solid var(--danger)}
+.tlbar{position:absolute;top:6px;height:18px;border:0;border-radius:4px;padding:0;min-height:0;cursor:pointer}
+.mapbox{height:460px}
+@media (max-width:600px){.calday{min-height:64px;padding:2px}.calchip{font-size:10px;padding:1px 3px}.tllabel{width:110px}.mapbox{height:340px}}
 code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
   .builder{grid-template-columns:1fr}main{padding:16px}}
@@ -472,7 +489,7 @@ function renameFieldRefs(a,f,from,to){
       ac.map=ac.map.split('\n').map(l=>{const i=l.indexOf('=');return i>0&&l.slice(0,i).trim()===from?`${to} = ${l.slice(i+1).trim()}`:l}).join('\n');
   });
   for(const x of f.fields)if(x.type==='formula'&&x.formula)x.formula=x.formula.replace(word,to);
-  for(const r of a.reports||[])if(r.formId===f.id){r.groupBy=swap(r.groupBy);r.aggField=swap(r.aggField);
+  for(const r of a.reports||[])if(r.formId===f.id){r.groupBy=swap(r.groupBy);r.aggField=swap(r.aggField);for(const k of ['dateField','endField','colorBy','rowField','colField','latField','lngField'])if(r[k])r[k]=swap(r[k]);
     if(r.columns)r.columns=r.columns.map(swap);const c=conds(r.filters||r.filter);if(c){r.filters=c;delete r.filter}}
   for(const w of a.workflows||[]){const own=w.formId===f.id;
     if(own){if(w.cond)w.cond.field=swap(w.cond.field);if(w.schedule)w.schedule.field=swap(w.schedule.field)}acts(w.actions,own)}
@@ -749,7 +766,7 @@ function renderReport(){
   if(isBig(a,r.formId))return bigReport(a,r);   // #45: the server filters, sorts and pages
   const [f,list]=rows(a,r);
   let body;
-  if(r.type==='kanban')body=kanban(a,f,list,r);else if(r.type==='chart')body=`<div class="card">${chart(a,f,list,r)}</div>`;else body=table(a,f,list,r);
+  if(r.type==='kanban')body=kanban(a,f,list,r);else if(r.type==='chart')body=`<div class="card">${chart(a,f,list,r)}</div>`;else if(window.EXTR?.has(r.type))body=extraReport(a,f,list,r);else body=table(a,f,list,r);
   const saved=describeConds(a,f,r.filters||r.filter);
   return `<div class="top"><h1>${esc(r.name)}</h1>
     <input style="max-width:220px" placeholder="Search…" value="${esc(V.q)}" oninput="V.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('main .top input');s.focus();s.setSelectionRange(99,99)},250)">
@@ -819,18 +836,20 @@ function rpDraw(){const a=app(),r=RP,id=r.id,f=form(a,r.formId);
   modal(`<h3>${id?'Edit':'New'} report</h3>
   <label class="f"><span>Name</span><input value="${esc(r.name)}" onchange="RP.name=this.value"></label>
   <div class="row f"><label style="flex:1"><span class="muted">Form</span><select onchange="Object.assign(RP,{formId:this.value,groupBy:'',aggField:'',columns:[],filters:{match:'all',rules:[]}});rpDraw()">${a.forms.map(o=>`<option value="${o.id}" ${o.id===r.formId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
-   <label style="flex:1"><span class="muted">Type</span><select onchange="RP.type=this.value;rpDraw()"><option value="table">List / table</option><option value="kanban" ${r.type==='kanban'?'selected':''}>Kanban board</option><option value="chart" ${r.type==='chart'?'selected':''}>Chart</option></select></label></div>
+   <label style="flex:1"><span class="muted">Type</span><select onchange="RP.type=this.value;rpDraw()"><option value="table">List / table</option><option value="kanban" ${r.type==='kanban'?'selected':''}>Kanban board</option><option value="chart" ${r.type==='chart'?'selected':''}>Chart</option>${window.reportTypeOptions?reportTypeOptions(r):''}</select></label></div>
   ${r.type==='table'?`<div class="f"><span style="font-weight:600">Columns</span> <span class="muted">(none ticked = all)</span><div>${f.fields.map(x=>`<label class="row" style="display:inline-flex;margin-right:12px"><input type="checkbox" ${(r.columns||[]).includes(x.name)?'checked':''} onchange="RP.columns=(RP.columns||[]).filter(n=>n!=='${x.name}');if(this.checked)RP.columns.push('${x.name}')"> ${esc(x.label)}</label>`).join('')}</div>
     <small class="muted">Number columns get a total row automatically.</small></div>`:''}
-  ${r.type!=='table'?`<label class="f"><span>${r.type==='kanban'?'Columns from (a dropdown field)':'Group by'}</span><select onchange="RP.groupBy=this.value;rpDraw()"><option value="">—</option>${opts(r.groupBy,groupable)}</select></label>`:''}
+  ${['kanban','chart'].includes(r.type)?`<label class="f"><span>${r.type==='kanban'?'Columns from (a dropdown field)':'Group by'}</span><select onchange="RP.groupBy=this.value;rpDraw()"><option value="">—</option>${opts(r.groupBy,groupable)}</select></label>`:''}
   ${r.type==='chart'&&g&&ftype(g)==='date'?`<label class="f"><span>Group dates by</span><select onchange="RP.dateGroup=this.value">${['day','week','month','year'].map(u=>`<option ${u===(r.dateGroup||'month')?'selected':''}>${u}</option>`).join('')}</select></label>`:''}
   ${r.type==='chart'?`<div class="row f"><span>Measure</span><select style="width:auto" onchange="RP.agg=this.value;rpDraw()">${AGGS.map(([k,l])=>`<option value="${k}" ${k===(r.agg||'count')?'selected':''}>${l}</option>`).join('')}</select>
     ${r.agg&&r.agg!=='count'?` of <select style="width:auto" onchange="RP.aggField=this.value"><option value="">—</option>${opts(r.aggField,nums)}</select>`:''}
     <span style="margin-left:12px">Sort</span><select style="width:auto" onchange="RP.sortBy=this.value"><option value="label">by name / date</option><option value="value" ${r.sortBy==='value'?'selected':''}>biggest first</option></select></div>`:''}
+  ${window.reportProps?reportProps(a,f,r):''}
   <div class="f"><span style="font-weight:600">Only include records where</span>${filterEd('RP.filters',r.filters,a,f,'rpDraw')}</div>
   <div class="row"><button class="primary" onclick="saveReport()">Save</button><button onclick="closeModal()">Cancel</button></div>`)}
 function saveReport(){const a=app(),d=RP;if(!d.name)return toast('Name the report');
-  if(d.type!=='table'&&!d.groupBy)return toast(d.type==='kanban'?'Pick the field whose values become the columns':'Pick a field to group by');
+  const ex=window.reportCheck?.(d);if(ex)return toast(ex);
+  if(['kanban','chart'].includes(d.type)&&!d.groupBy)return toast(d.type==='kanban'?'Pick the field whose values become the columns':'Pick a field to group by');
   if(d.agg&&d.agg!=='count'&&!d.aggField)return toast('Pick the number field to measure');
   const r=d.id&&a.reports.find(x=>x.id===d.id);
   if(r){Object.assign(r,d);delete r.filter}else{d.id=uid();a.reports.push(d)}
@@ -1312,7 +1331,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

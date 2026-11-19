@@ -77,6 +77,8 @@
     }) };
   }
   window.bigServerConds = serverConds;
+  // A server query for a report's records plus extras (limit, group, aggregate, extra conditions) – used by report types (#35).
+  window.bigQuery = (a, f, r, extra) => bq(a, f.id, { ...reportBody(f, r), limit: 0, ...extra });
   const reportBody = (f, r) => ({ filters: serverConds(f, r.filters || r.filter), quick: serverConds(f, { match: 'all', rules: quickRules(f, r) }), search: V.q || '' });
 
   // ---------- reports ----------
@@ -86,6 +88,7 @@
     const saved = describeConds(a, f, r.filters || r.filter);
     let body;
     if (r.type === 'kanban') body = bigKanban(a, f, r);
+    else if (window.EXTR?.has(r.type)) body = extraReport(a, f, [], r);
     else if (r.type === 'chart') body = `<div class="card">${bigChart(a, f, r)}</div>`;
     else body = bigTable(a, f, r);
     return `<div class="top"><h1>${esc(r.name)}</h1>

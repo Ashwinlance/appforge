@@ -181,6 +181,7 @@ module.exports = function query(ctx) {
     add(permSql(form, p, me, wArgs));
     add(condsSql(form, b.filters, wArgs, visible, me));
     add(condsSql(form, b.quick, wArgs, visible, me));
+    for (const c of [].concat(b.and || []).slice(0, 5)) add(condsSql(form, c, wArgs, visible, me));   // extra condition sets, all required (calendar/timeline windows)
     add(searchSql(app, form, b.search, wArgs, visible));
     const W = where.join(' AND ');
     const out = {};
@@ -216,14 +217,21 @@ module.exports = function query(ctx) {
       let rows;
       if (x.type === 'multiselect') {
         rows = db.prepare(`SELECT COALESCE(CAST(je.value AS TEXT), '') AS k, COUNT(*) AS n, ${vSql} AS v FROM records r LEFT JOIN json_each(r.data, ?) je WHERE ${W} GROUP BY k`).all(...aArgs, pathOf(x.name), ...wArgs);
+      } else if (g.field2) {
+        // Pivot tables (#35): two keys – rows × columns
+        const x2 = form.fields.find((y) => y.name === g.field2);
+        if (!x2 || x2.type === 'multiselect') throw new HttpError(400, 'Pick a different column field');
+        if (!visible.has(x2.name)) throw new HttpError(403, 'You can’t group by that field');
+        const kArgs = [], k = groupKey(form, x.name, g.unit, kArgs), k2Args = [], k2 = groupKey(form, x2.name, g.unit2, k2Args);
+        rows = db.prepare(`SELECT ${k} AS k, ${k2} AS k2, COUNT(*) AS n, ${vSql} AS v FROM records r WHERE ${W} GROUP BY k, k2`).all(...kArgs, ...k2Args, ...aArgs, ...wArgs);
       } else {
         const kArgs = [], k = groupKey(form, x.name, g.unit, kArgs);
         rows = db.prepare(`SELECT ${k} AS k, COUNT(*) AS n, ${vSql} AS v FROM records r WHERE ${W} GROUP BY k`).all(...kArgs, ...aArgs, ...wArgs);
       }
-      out.groups = rows.map((r) => ({ key: r.k, count: r.n, value: r.v }));
+      out.groups = rows.map((r) => (g.field2 ? { key: r.k, key2: r.k2, count: r.n, value: r.v } : { key: r.k, count: r.n, value: r.v }));
       // Kanban: the first records of each column
       const per = Math.min(+g.perGroup || 0, 200);
-      if (per && x.type !== 'multiselect') {
+      if (per && x.type !== 'multiselect' && !g.field2) {
         for (const gr of out.groups) {
           const kArgs = [], k = groupKey(form, x.name, g.unit, kArgs);
           const rs = db.prepare(`SELECT r.* FROM records r WHERE ${W} AND ${k} = ? ORDER BY ${order} LIMIT ?`).all(...wArgs, ...kArgs, gr.key, ...oArgs, per);
