@@ -108,5 +108,5 @@ module.exports = function permissions(ctx) {
     }
     throw new HttpError(404, 'No such endpoint');
   }
-  return { handle, policy, canSee, canEdit, canDelete, strip, guardInput, filterApp, outRec };
+  return { handle, policy, canSee, canEdit, canDelete, strip, guardInput, filterApp, outRec, token };
 };

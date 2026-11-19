@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 35 |
+| VERIFIED | 36 |
 | BLOCKED (needs something outside this machine) | 1 |
-| IN PROGRESS / NOT STARTED | 14 |
+| IN PROGRESS / NOT STARTED | 13 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
 | Bugs found during the mission | 7 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout) |
-| **Verified completion** | **35 / 50 = 70%** |
+| **Verified completion** | **36 / 50 = 72%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -53,7 +53,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 42 | Backup and restore | VERIFIED | lib/ops.js, public/admin.js, server.js | tests/ops.test.js (4 tests) + browser restore | Pass | – |
 | 43 | Monitoring, health, logs | VERIFIED | lib/log.js, lib/ops.js, public/admin.js | tests/ops.test.js (3 tests) + browser | Pass | – |
 | 44 | Production deployment | VERIFIED | lib/config.js, server.js (HTTPS with TLS 1.2+, HTTP→HTTPS redirect, TRUST_PROXY-aware client IP and HTTPS detection, production refuses plain HTTP on public addresses, clear startup errors, startup warnings), config/local.example.json, deploy/windows/*.ps1, deploy/linux/appforge.service + install.sh, deploy/nginx/appforge.conf, documentation/CONFIGURATION.md, documentation/DEPLOYMENT.md | tests/deploy.test.js (6 tests) + tests/ops.test.js (2) | Pass | Service scripts were syntax-checked and the Windows installer dry-run (-WhatIf); they were not installed on this PC (needs admin rights) and the systemd unit was not run on a Linux host. Certificate validation in the HTTPS test is skipped on this PC because Avast re-signs localhost TLS; all other HTTPS checks ran. |
-| 45 | Large-data support | NOT STARTED | | | | |
+| 45 | Large-data support | VERIFIED | lib/query.js (new: SQL filtering/search/sort/paging/totals/grouping with permissions inside the query, titles, bulk insert, clear), server.js (large forms not sent with the app, server-side field rename, REST lists via the query engine), public/bigdata.js (new: paged table, kanban, chart, KPI, lookup search box, CSV export/import, REST writes), appforge.html (hooks), lib/permissions.js | tests/large.test.js (10 tests, **100,000 records**: app load 42 ms, page 31 ms, filters 140–300 ms, totals/groups 250–650 ms, search ~1.1 s, rename across 100k records 1.2 s, bulk insert 100k in 23 s; answers checked against the same data computed in JS) + tests/bigui.test.js (6 headless-browser tests) + browser pane check with 20,000 records | Pass | Limits: date filters on large forms compare ISO dates (YYYY-MM-DD…), so values imported in other date formats are not matched; search matches stored values, not formatted ones (e.g. not “₹”); kanban shows 50 cards per column; the customer portal and scheduled workflows still read up to 100,000 records per form in memory. |
 | 46 | Record templates / PDF / print | NOT STARTED | | | | |
 | 47 | Internationalization | NOT STARTED | | | | |
 | 48 | Payments | NOT STARTED | | | | |

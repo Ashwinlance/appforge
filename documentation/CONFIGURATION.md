@@ -36,6 +36,7 @@ Set `APPFORGE_CONFIG` to use a different settings file. Relative paths (`DB`, `D
 | `LOG_REQUESTS` | `false` | `true` logs every request (otherwise only errors and requests slower than 2 s). |
 | `LOG_CONSOLE` | `false` | `true` also prints info/debug log lines to the console (warnings and errors always are). |
 | `AUDIT_RETENTION_DAYS` | `365` | Record history and the audit log are kept this long. |
+| `LARGE_FORM_THRESHOLD` | `5000` | A form with more records than this is "large". Its records aren't sent to the browser with the app. Reports, totals, charts, KPIs, search, lookups and CSV export/import for it run on the server, page by page. Tested with 100,000 records: pages load in about 30 ms, filters, totals and charts take under 0.7 s, and search about 1 s. |
 
 ## Email
 

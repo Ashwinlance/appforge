@@ -155,6 +155,7 @@ const q = {
   appRecords: db.prepare('SELECT * FROM records WHERE app_id = ? ORDER BY created_at, rowid'),
   formRecords: db.prepare('SELECT * FROM records WHERE app_id = ? AND form_id = ? ORDER BY created_at, rowid LIMIT ? OFFSET ?'),
   formCount: db.prepare('SELECT COUNT(*) AS n FROM records WHERE app_id = ? AND form_id = ?'),
+  formCounts: db.prepare('SELECT form_id, COUNT(*) AS n FROM records WHERE app_id = ? GROUP BY form_id'),
   record: db.prepare('SELECT * FROM records WHERE id = ? AND app_id = ? AND form_id = ?'),
   recordAny: db.prepare('SELECT * FROM records WHERE id = ?'),
   upsertRec: db.prepare(`INSERT INTO records (id, app_id, form_id, data, created_at, updated_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -274,11 +275,16 @@ function apOut(row, def) {
   const p = (def.approvals || []).find((x) => x.id === row.process_id);
   return { id: row.id, status: row.status, level: row.level, levels: approvalLevels(p).length, process: p ? p.name : '(deleted process)' };
 }
+// Forms with more records than LARGE_FORM_THRESHOLD are not sent with the app (#45): app.large[formId] = true,
+// and the browser asks the server for pages, totals and groups instead (lib/query.js).
 function fullApp(row) {
-  const app = { ...JSON.parse(row.definition), id: row.id, name: row.name, records: {} };
+  const app = { ...JSON.parse(row.definition), id: row.id, name: row.name, records: {}, large: {} };
   const byId = new Map();
   for (const f of app.forms || []) app.records[f.id] = [];
-  for (const r of q.appRecords.all(row.id)) { const o = recOut(r); byId.set(o.id, o); (app.records[r.form_id] ||= []).push(o); }
+  const big = q.formCounts.all(row.id).filter((c) => c.n > ctx.query.THRESHOLD && (app.forms || []).some((f) => f.id === c.form_id)).map((c) => c.form_id);
+  for (const id of big) app.large[id] = true;
+  const recs = big.length ? db.prepare(`SELECT * FROM records WHERE app_id = ? AND form_id NOT IN (${big.map(() => '?').join(',')}) ORDER BY created_at, rowid`).all(row.id, ...big) : q.appRecords.all(row.id);
+  for (const r of recs) { const o = recOut(r); byId.set(o.id, o); (app.records[r.form_id] ||= []).push(o); }
   for (const a of q.appApprovals.all(row.id)) { const o = byId.get(a.record_id); if (o) o.approval = apOut(a, app); } // latest request wins
   return app;
 }
@@ -749,6 +755,28 @@ async function authApi(req, res, parts, me) {
   throw new HttpError(404, 'No such endpoint');
 }
 
+// When the design changes, move the data on the server (it may hold far more records than the browser has):
+// a renamed field's values move to the new name. (Records of a removed form are kept – hidden, and back if the
+// form is restored; the Delete form button removes them explicitly.)
+function migrateData(appId, oldDef, newDef) {
+  const newForms = new Map((newDef.forms || []).map((f) => [f.id, f]));
+  const safe = (n) => /^[^"\\\u0000-\u001f]+$/.test(n);
+  ctx.pauseHistory?.(true);                 // bulk moves aren't edits by a person; the design change is audited
+  try {
+    for (const of of oldDef.forms || []) {
+      const nf = newForms.get(of.id);
+      if (!nf) continue;
+      for (const ox of of.fields || []) {
+        const nx = nf.fields?.find((x) => x.id === ox.id);
+        if (!nx || nx.name === ox.name || !safe(nx.name) || !safe(ox.name) || nf.fields.some((x) => x !== nx && x.name === ox.name)) continue;
+        const from = `$."${ox.name}"`, to = `$."${nx.name}"`;
+        db.prepare('UPDATE records SET data = json_remove(json_set(data, ?, json(data -> ?)), ?) WHERE app_id = ? AND form_id = ? AND json_type(data, ?) IS NOT NULL')
+          .run(to, from, from, appId, of.id, from);
+      }
+    }
+  } finally { ctx.pauseHistory?.(false); }
+}
+
 // ---------- app endpoints ----------
 async function appsApi(req, res, parts, url, me) {
   const [, , appId, sub, formId, , recId] = parts; // /api/apps/:app/forms/:form/records/:rec
@@ -771,6 +799,7 @@ async function appsApi(req, res, parts, url, me) {
         need(canBuild(me), 'Only admins and developers can change app design');
         const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null } = b.definition;
         def = { forms, reports, workflows, pages, approvals, portal, functions, permissions };
+        if (row) migrateData(appId, JSON.parse(row.definition), def);
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !row, me);
       } else if (!row) throw new HttpError(404, 'App not found');
@@ -841,9 +870,9 @@ async function appsApi(req, res, parts, url, me) {
     if (!recId && m === 'GET') {
       const limit = Math.min(+url.searchParams.get('limit') || 100, 1000), offset = +url.searchParams.get('offset') || 0;
       if (p.full || p.view === 'all') return send(res, 200, { total: q.formCount.get(appId, form.id).n, limit, offset, records: q.formRecords.all(appId, form.id, limit, offset).map((r) => out(withApproval(recOut(r), def))) });
-      need(p.view !== 'none', `You can't see ${form.name} records`);
-      const visible = q.formRecords.all(appId, form.id, 1e9, 0).filter((r) => ctx.perms.canSee(p, me, r));
-      return send(res, 200, { total: visible.length, limit, offset, records: visible.slice(offset, offset + limit).map((r) => out(withApproval(recOut(r), def))) });
+      // Record-level rules are applied by the database (#45), not by loading every record.
+      const r = ctx.query.runQuery({ ...def, id: appId }, form, me, { limit, offset });
+      return send(res, 200, { total: r.total, limit, offset, records: r.records });
     }
     // Every write below runs the form's workflows in the same transaction; the response includes
     // workflow messages, and the record as it is after workflows changed it.
@@ -1173,7 +1202,7 @@ function auditDesign(appId, name, created, me) {
 const ctx = {
   db, q, tx, send, readBody, HttpError, need, canBuild, canSeeApp, newId, sha256, log, config, settingsFile: settings.file,
   version: VERSION, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, dbPath: DB_PATH, APP_URL, isEmpty,
-  recOut, fullApp, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
+  recOut, fullApp, withApproval, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
   currentUser, startSession, userOut, hashPassword, checkPassword, rateLimit, postWebhook, isPrivateIp, guardedLookup,
   schedulerLastTick: () => schedulerLastTick, als,
 };
@@ -1183,6 +1212,7 @@ addModule(require('./lib/audit'));      // first: installs the record-history tr
 ctx.scripting = addModule(require('./lib/scripting'));
 ctx.ops = addModule(require('./lib/ops'));
 ctx.perms = addModule(require('./lib/permissions'));
+ctx.query = addModule(require('./lib/query'));
 
 // ---------- HTTP ----------
 const page = path.join(__dirname, 'appforge.html');

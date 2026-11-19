@@ -484,11 +484,14 @@ function dupField(){const [f,x]=curField();const y={...x,id:uid(),name:x.name+'_
 function delField(){const [f,x]=curField();f.fields=f.fields.filter(o=>o!==x);save();go({sel:null})}
 function renameForm(){const f=form(app(),V.id);const n=prompt('Form name',f.name);if(n){f.name=n;save();render()}}
 function delForm(){const a=app(),f=form(a,V.id);if(!confirm('Delete form "'+f.name+'" and its records?'))return;
+  if(isBig(a,f.id))return bigClear(a,f.id).then(()=>{delete a.large[f.id];dropForm(a,f)}).catch(e=>toast(e.message));
+  dropForm(a,f)}
+function dropForm(a,f){
   a.forms=a.forms.filter(x=>x!==f);delete a.records[f.id];a.reports=a.reports.filter(r=>r.formId!==f.id);a.workflows=a.workflows.filter(w=>w.formId!==f.id);
   a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.formId!==f.id&&(!w.reportId||a.reports.some(r=>r.id===w.reportId))));save();go({id:null,sel:null})}
 
 /* ---------- record helpers ---------- */
-function recTitle(a,formId,id){const f=form(a,formId);const r=(a.records[formId]||[]).find(r=>r.id===id);if(!f||!r)return '';const k=f.fields.find(x=>x.type!=='lookup')?.name;return String(r.data[k]??id)}
+function recTitle(a,formId,id){if(isBig(a,formId))return bigTitle(formId,id);const f=form(a,formId);const r=(a.records[formId]||[]).find(r=>r.id===id);if(!f||!r)return '';const k=f.fields.find(x=>x.type!=='lookup')?.name;return String(r.data[k]??id)}
 function display(a,x,v){
   if(v==null||v==='')return '';
   if(x.type==='lookup')return esc(recTitle(a,x.lookupForm,v));
@@ -551,7 +554,7 @@ function inputFor(a,x,v){
     case 'dropdown':return `<select ${n}><option value="">-Select-</option>${x.options.map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     case 'radio':return x.options.map(o=>`<label class="row"><input type="radio" ${n} value="${esc(o)}" ${o==v?'checked':''}> ${esc(o)}</label>`).join('');
     case 'multiselect':return `<select multiple ${n}>${x.options.map(o=>`<option ${[].concat(v||[]).includes(o)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
-    case 'lookup':return `<select ${n}><option value="">-Select-</option>${(a.records[x.lookupForm]||[]).map(r=>`<option value="${r.id}" ${r.id==v?'selected':''}>${esc(recTitle(a,x.lookupForm,r.id))}</option>`).join('')}</select>`;
+    case 'lookup':if(isBig(a,x.lookupForm))return lookupPicker(a,x,v);return `<select ${n}><option value="">-Select-</option>${(a.records[x.lookupForm]||[]).map(r=>`<option value="${r.id}" ${r.id==v?'selected':''}>${esc(recTitle(a,x.lookupForm,r.id))}</option>`).join('')}</select>`;
     case 'rating':return `<select ${n}>${Array.from({length:(x.max||5)+1},(_,i)=>`<option value="${i}" ${i==v?'selected':''}>${i?'★'.repeat(i):'–'}</option>`).join('')}</select>`;
     case 'formula':return `<input disabled value="${esc(v)}" placeholder="Calculated on save">`;
     default:return `<input ${n} value="${esc(v)}">`;
@@ -574,6 +577,7 @@ function validate(f,d){for(const x of f.fields){if(x._ro)continue;const v=d[x.na
 const SAFE_URL=/^(https?:\/\/|mailto:)/i; // same rule as the server
 function submitEntry(e,formId,editId){
   e.preventDefault();const a=app(),f=form(a,formId),vf=viewForm(a,f);const d=readForm(vf,e.target);const err=validate(vf,d);if(err)return toast(err);
+  if(isBig(a,f.id))return bigSave(a,f,d,editId,e.target);
   const list=a.records[f.id]=a.records[f.id]||[];let rec;
   if(editId){rec=list.find(r=>r.id===editId);Object.assign(rec.data,d);rec.updatedAt=Date.now()}else{rec={id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d};list.push(rec)}
   evalFormulas(f,rec.data);const msgs=API?[]:runWorkflows(a,f,rec,editId?'edit':'create');save();closeModal(); // with the server, workflow messages arrive with the save result
@@ -660,7 +664,10 @@ function filterEd(P,conds,a,f,redraw){
   const rules=conds.rules.map((r,i)=>{const x=f.fields.find(y=>y.name===r.field)||f.fields[0];const t=ftype(x),ops=OPS_BY[t];
     const R=`${P}.rules[${i}]`,set=(k,num)=>`onchange="${R}.${k}=${num?'+this.value':'this.value'};${redraw}()"`;
     let val='';
-    if(t==='choice'){const opts=x.type==='lookup'?(a.records[x.lookupForm]||[]).map(rc=>[rc.id,recTitle(a,x.lookupForm,rc.id)]):(x.options||[]).map(o=>[o,o]);
+    if(t==='choice'&&x.type==='lookup'&&isBig(a,x.lookupForm)){const cur=[].concat(r.value??[]);
+      if(!['empty','not empty'].includes(r.op))val=`<div style="flex-basis:100%">${cur.map(v=>`<span class="row" style="display:inline-flex;margin-right:8px">${esc(recTitle(a,x.lookupForm,v)||v)}<button class="sm" aria-label="Remove" onclick="fPick('${P}',${i},${JSON.stringify(v).replace(/"/g,'&quot;')},false);${redraw}()">✕</button></span>`).join('')}
+        <div style="max-width:320px;margin-top:4px">${lookupPicker(a,x,'',(id)=>{fPick(P,i,id,true);window[redraw]()})}</div></div>`}
+    else if(t==='choice'){const opts=x.type==='lookup'?(a.records[x.lookupForm]||[]).map(rc=>[rc.id,recTitle(a,x.lookupForm,rc.id)]):(x.options||[]).map(o=>[o,o]);
       const cur=[].concat(r.value??[]);
       if(!['empty','not empty'].includes(r.op))val=`<div style="flex-basis:100%">${opts.map(([v,l])=>`<label class="row" style="display:inline-flex;margin-right:10px"><input type="checkbox" ${cur.includes(v)?'checked':''} onchange="fPick('${P}',${i},${JSON.stringify(v).replace(/"/g,'&quot;')},this.checked)"> ${esc(l)}</label>`).join('')||'<span class="muted">No choices.</span>'}</div>`}
     else if(t==='multi'&&r.op==='has')val=`<select ${set('value')}>${(x.options||[]).map(o=>`<option ${o===r.value?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
@@ -722,7 +729,7 @@ function quickBar(a,f,r){
   const dateField=q.dateField||dates[0]?.name||'';
   const sel=(x)=>{const cur=q.vals[x.name]??'';const opts=x.type==='checkbox'?[['yes','Yes'],['no','No']]:x.type==='lookup'?(a.records[x.lookupForm]||[]).map(rc=>[rc.id,recTitle(a,x.lookupForm,rc.id)]):(x.options||[]).map(o=>[o,o]);
     return `<label class="row" style="gap:4px"><span class="muted">${esc(x.label)}</span><select style="width:auto" onchange="qfSet('${r.id}','${x.name}',this.value)"><option value="">All</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`};
-  const parts=qfFields(f).map(sel);
+  const parts=qfFields(f).filter(x=>!(x.type==='lookup'&&isBig(a,x.lookupForm))).map(sel);
   if(dates.length)parts.push(`<label class="row" style="gap:4px">${dates.length>1?`<select style="width:auto" onchange="qfSet('${r.id}','@dateField',this.value)">${dates.map(x=>`<option value="${x.name}" ${x.name===dateField?'selected':''}>${esc(x.label)}</option>`).join('')}</select>`:`<span class="muted">${esc(dates[0].label)}</span>`}
     <select style="width:auto" onchange="qfSet('${r.id}','@dateField','${dateField}');qfSet('${r.id}','@date',this.value)">${QF_DATES.map(([v,l])=>`<option value="${v}" ${v===q.date?'selected':''}>${l}</option>`).join('')}</select></label>`);
   if(!parts.length)return '';
@@ -730,6 +737,7 @@ function quickBar(a,f,r){
   return `<div class="row" style="margin:-6px 0 12px;gap:14px">${parts.join('')}${active?`<button class="sm" onclick="V.qf=null;render()">Clear filters</button>`:''}</div>`}
 function renderReport(){
   const a=app(),r=a.reports.find(x=>x.id===V.id);if(!r)return '<div class="card muted">Report not found.</div>';
+  if(isBig(a,r.formId))return bigReport(a,r);   // #45: the server filters, sorts and pages
   const [f,list]=rows(a,r);
   let body;
   if(r.type==='kanban')body=kanban(a,f,list,r);else if(r.type==='chart')body=`<div class="card">${chart(a,f,list,r)}</div>`;else body=table(a,f,list,r);
@@ -759,7 +767,9 @@ function kanban(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)r
       <b>${display(a,title,rc.data[title.name])}</b>${f.fields.slice(1,4).filter(x=>x!==g).map(x=>`<div class="muted">${esc(x.label)}: ${display(a,x,rc.data[x.name])}</div>`).join('')}</div>`).join('')}</div>`).join('')}</div>`}
 function moveCard(e,formId,field,val){e.preventDefault();moveRec(formId,field,val,e.dataTransfer.getData('id'))}
 // Shared by mouse drag-and-drop and touch dragging (public/responsive.js).
-function moveRec(formId,field,val,recId){const a=app(),f=form(a,formId);const rec=a.records[formId].find(r=>r.id===recId);if(!rec)return;if((rec.data[field]??'')===val)return;if(!mayDo(a,formId,rec,'edit'))return toast('You can’t edit this record');
+function moveRec(formId,field,val,recId){const a=app(),f=form(a,formId);
+  if(isBig(a,formId)){const rec=bigRecord(formId,recId);if(!rec||(rec.data[field]??'')===val)return;if(!mayDo(a,formId,rec,'edit'))return toast('You can’t edit this record');return bigMove(a,formId,field,val,recId)}
+  const rec=a.records[formId].find(r=>r.id===recId);if(!rec)return;if((rec.data[field]??'')===val)return;if(!mayDo(a,formId,rec,'edit'))return toast('You can’t edit this record');
   rec.data[field]=val;const m=API?[]:runWorkflows(a,f,rec,'edit');save();if(m.length)toast(m.join(' · '));render()}
 // Bucket key for a chart: date fields group by day / week / month / year, others by their value.
 function bucketOf(g,v,unit){
@@ -783,8 +793,11 @@ function chart(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)re
   let vals=[...groups].map(([k,l])=>[k,bucketLabel(g,k,unit)??(g.type==='lookup'?recTitle(a,g.lookupForm,k):k),agg(l,r)]);
   if(isDate)vals.sort((p,q)=>p[0]===''?1:q[0]===''?-1:p[0]<q[0]?-1:1);
   if(r.sortBy==='value')vals.sort((p,q)=>(q[2]??-Infinity)-(p[2]??-Infinity));
+  return chartBody(a,f,r,g,vals,list.length)}
+// Draws a chart from [key, label, value] rows (computed here, or by the server for large forms).
+function chartBody(a,f,r,g,vals,n){const isDate=ftype(g)==='date',unit=r.dateGroup||'month';
   const max=Math.max(1e-9,...vals.map(v=>Math.abs(v[2]??0)));
-  return `<div class="muted" style="margin-bottom:8px">${esc(aggLabel(r,f))} by ${esc(g.label)}${isDate?` (${unit})`:''} · ${list.length} records</div>`+(vals.length?vals.map(([k,l,v])=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><div style="width:130px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l||'(none)')}">${esc(l||'(none)')}</div>
+  return `<div class="muted" style="margin-bottom:8px">${esc(aggLabel(r,f))} by ${esc(g.label)}${isDate?` (${unit})`:''} · ${n.toLocaleString()} records</div>`+(vals.length?vals.map(([k,l,v])=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><div style="width:130px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l||'(none)')}">${esc(l||'(none)')}</div>
     <div style="flex:1"><div class="bar" style="width:${Math.abs(v??0)/max*100}%"></div></div><div style="width:100px;text-align:right">${fmtNum(v,r.agg==='count'||!r.agg?'number':null,f,r.aggField)}</div></div>`).join(''):'<div class="muted">No records match.</div>')}
 let RP=null;
 function reportModal(id){const a=app();if(!a.forms.length)return toast('Create a form first');
@@ -814,7 +827,7 @@ function saveReport(){const a=app(),d=RP;if(!d.name)return toast('Name the repor
   if(r){Object.assign(r,d);delete r.filter}else{d.id=uid();a.reports.push(d)}
   save();closeModal();V.qf=null;go({sec:'report',id:d.id})}
 function delReport(id){if(!confirm('Delete this report? Records are kept.'))return;const a=app();a.reports=a.reports.filter(r=>r.id!==id);a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.reportId!==id));save();go({sec:'forms',id:null})}
-function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&a.records[formId].find(r=>r.id===recId);
+function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&(isBig(a,formId)?bigRecord(formId,recId):a.records[formId].find(r=>r.id===recId));
   const ro=rc?!mayDo(a,formId,rc,'edit'):!mayDo(a,formId,null,'create');
   modal(`<div class="row"><h3 style="flex:1">${ro?'':rc?'Edit ':'Add '}${esc(f.name)} record</h3>${rc&&API?`<button class="sm" onclick="showHistory('${formId}','${recId}')">History</button>`:''}</div>`+formHTML(a,f,rc?rc.data:{},recId,ro))}
 // Record history (#36): who changed what, newest first.
@@ -825,9 +838,9 @@ async function showHistory(formId,recId){const a=app(),f=form(a,formId);
   modal(`<div class="row"><h3 style="flex:1">History</h3><button class="sm" onclick="recordModal('${formId}','${recId}')">Back</button></div>
   ${h.length?h.map(e=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(e.by||'system')}</b> ${verb[e.action]||esc(e.action)} <span class="muted">· ${new Date(e.at).toLocaleString()}</span>
     ${e.action==='update'?`<table style="margin-top:4px">${Object.entries(e.changes).map(([k,[o,n]])=>`<tr><td class="muted" style="width:30%">${esc(label(k))}</td><td>${val(k,o)} → ${val(k,n)}</td></tr>`).join('')}</table>`:''}</div>`).join(''):'<p class="muted">No history yet.</p>'}`)}
-function dupRecord(fid,rid){const a=app();const r=a.records[fid].find(x=>x.id===rid);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:JSON.parse(JSON.stringify(r.data))});save();render()}
-function delRecord(fid,rid){if(!confirm('Delete this record?'))return;const a=app();a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
-function exportCSV(rid){const a=app(),r=a.reports.find(x=>x.id===rid);const [f,list]=rows(a,r);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+function dupRecord(fid,rid){const a=app();if(isBig(a,fid))return bigDup(a,fid,rid);const r=a.records[fid].find(x=>x.id===rid);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:JSON.parse(JSON.stringify(r.data))});save();render()}
+function delRecord(fid,rid){if(!confirm('Delete this record?'))return;const a=app();if(isBig(a,fid))return bigDelete(a,fid,rid);a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
+function exportCSV(rid){const a=app(),r=a.reports.find(x=>x.id===rid);if(isBig(a,r.formId))return bigExportCSV(a,r);const [f,list]=rows(a,r);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
   const txt=[f.fields.map(x=>q(x.label)).join(','),...list.map(rc=>f.fields.map(x=>q(x.type==='lookup'?recTitle(a,x.lookupForm,rc.data[x.name]):[].concat(rc.data[x.name]??'').join('; '))).join(','))].join('\n');
   download(r.name+'.csv',txt,'text/csv')}
 function parseCSV(t){const out=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
@@ -835,6 +848,7 @@ function parseCSV(t){const out=[];let row=[],cell='',q=false;for(let i=0;i<t.len
   else if(c=='"')q=true;else if(c==','){row.push(cell);cell=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(cell);out.push(row);row=[];cell=''}else cell+=c}
   if(cell||row.length){row.push(cell);out.push(row)}return out}
 function importCSV(fid){const i=document.createElement('input');i.type='file';i.accept='.csv';i.onchange=async()=>{const a=app(),f=form(a,fid);
+  if(isBig(a,fid))return bigImportCSV(a,f,await i.files[0].text());
   const [hdr,...data]=parseCSV(await i.files[0].text());const map=hdr.map(h=>f.fields.find(x=>x.label===h.trim()||x.name===h.trim()));let n=0;
   const skipped=[];data.forEach((r,ri)=>{if(!r.some(Boolean))return;const d={};let bad='';map.forEach((x,j)=>{if(!x)return;let v=r[j];if(['number','decimal','currency','rating'].includes(x.type)){if(v!==''&&Number.isNaN(Number(v)))bad=bad||x.label+' must be a number';v=v===''?'':Number(v)}if(x.type==='checkbox')v=/^(true|yes|1|✓)$/i.test(v);if(x.type==='multiselect')v=v?v.split(';').map(s=>s.trim()):[];
     if(x.type==='lookup'){const m=(a.records[x.lookupForm]||[]).find(rr=>recTitle(a,x.lookupForm,rr.id)===v);v=m?m.id:''}d[x.name]=v});
@@ -878,6 +892,7 @@ async function refreshFromServer(force){
   const busy=document.getElementById('modal')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
   if(busy&&!force)return;
   try{const apps=await call('GET','api/apps');
+    if(S.apps.some(x=>Object.keys(x.large||{}).length)){bigChanged();if(!busy&&!document.getElementById('modal'))render()}
     if(JSON.stringify(apps)===JSON.stringify(S.apps))return;
     S={apps};for(const k in synced)delete synced[k];S.apps.forEach(snapshot);if(!document.getElementById('modal'))render()}catch(e){}}
 setInterval(()=>{if(document.visibilityState==='visible')refreshFromServer()},60e3);
@@ -1024,6 +1039,7 @@ const PERIODS={day:['today','yesterday'],week:['this week','last week'],month:['
 // A KPI's value: filtered records, optionally limited to this period (by a date field) and compared with the last one.
 function kpiValue(a,w){
   const f=form(a,w.formId);if(!f)return null;
+  if(isBig(a,f.id))return bigKpi(a,w);
   let list=(a.records[f.id]||[]).filter(x=>passes(a,f,w.filters,x.data));
   const out={f,total:list.length};
   if(w.compare?.dateField&&f.fields.some(x=>x.name===w.compare.dateField)){
@@ -1051,7 +1067,7 @@ function renderPage(){const a=app(),p=a.pages.find(x=>x.id===V.id);if(!p)return 
   return `<div class="top"><h1>${esc(p.name)}</h1>${b?`<button onclick="widgetModal()">+ Add widget</button><button class="danger" onclick="delPage()">Delete page</button>`:''}</div>
   <div class="grid">${p.widgets.map((w,i)=>{let body='';
     if(w.type==='kpi')body=kpiHTML(a,w);
-    if(w.type==='report'){const r=a.reports.find(x=>x.id===w.reportId);if(r){const [f,list]=rows(a,{...r,id:'_w'+i});body=`<b>${esc(r.name)}</b><div style="margin-top:8px">${r.type==='chart'?chart(a,f,list,r):`${list.length} records · <a href="#" onclick="V.qf=null;go({sec:'report',id:'${r.id}'});return false">open</a>`}</div>`}else body='<div class="muted">This widget’s report was deleted.</div>'}
+    if(w.type==='report'){const r=a.reports.find(x=>x.id===w.reportId);if(r&&isBig(a,r.formId))body=`<b>${esc(r.name)}</b><div style="margin-top:8px">${bigWidget(a,r,i)}</div>`;else if(r){const [f,list]=rows(a,{...r,id:'_w'+i});body=`<b>${esc(r.name)}</b><div style="margin-top:8px">${r.type==='chart'?chart(a,f,list,r):`${list.length} records · <a href="#" onclick="V.qf=null;go({sec:'report',id:'${r.id}'});return false">open</a>`}</div>`}else body='<div class="muted">This widget’s report was deleted.</div>'}
     if(w.type==='text')body=`<div>${esc(w.text).replace(/\n/g,'<br>')}</div>`;
     return `<div class="card" style="${w.type==='report'?'grid-column:1/-1':''}">${body}${b?`<div class="row" style="justify-content:flex-end;margin-top:8px">
       <button class="sm" ${i?'':'disabled'} onclick="moveWidget(${i},-1)" title="Move earlier">↑</button><button class="sm" ${i<p.widgets.length-1?'':'disabled'} onclick="moveWidget(${i},1)" title="Move later">↓</button>
@@ -1097,7 +1113,7 @@ function renderSettings(){const a=app();
   return `<div class="top"><h1>App settings</h1></div><div class="card" style="max-width:560px">
   <label class="f"><span>App name</span><input value="${esc(a.name)}" onchange="app().name=this.value;save();render()"></label>
   <div class="row"><button onclick="download(app().name+'.json',JSON.stringify(app(),null,2),'application/json')">Export app (JSON)</button>
-  <button class="danger" onclick="if(confirm('Delete all records in every form?')){Object.keys(app().records).forEach(k=>app().records[k]=[]);save();toast('Data cleared')}">Clear all data</button></div>
+  <button class="danger" onclick="if(confirm('Delete all records in every form?')){Object.keys(app().records).forEach(k=>app().records[k]=[]);Object.keys(app().large||{}).forEach(k=>bigClear(app(),k).then(render));save();toast('Data cleared')}">Clear all data</button></div>
   <p class="muted">${API?'Saved to the AppForge server (SQLite database).':'Stored in this browser only (open via <code>node server.js</code> to use the database). Export the app to back it up.'}</p>
   ${API?`<h3>REST API</h3><p class="muted">Base: <code>${esc(location.origin)}/api/apps/${a.id}/forms/{form}/records</code> — GET (list, <code>?limit=&amp;offset=</code>), POST (create), GET/PATCH/DELETE <code>/{recordId}</code>. Body: <code>{"data":{...}}</code>. Server validates mandatory fields and computes formulas.</p>
   <table><tr><th>Form</th><th>Id</th></tr>${a.forms.map(f=>`<tr><td>${esc(f.name)}</td><td><code>${f.id}</code></td></tr>`).join('')}</table>`:''}
@@ -1286,7 +1302,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>
