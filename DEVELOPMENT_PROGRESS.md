@@ -11,7 +11,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | BLOCKED (needs something outside this machine) | 1 |
 | IN PROGRESS / NOT STARTED | 21 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
-| Bugs found during the mission | 2 fixed (backup names; sync edit dropped unsent fields) |
+| Bugs found during the mission | 4 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor) |
 | **Verified completion** | **28 / 50 = 56%** |
 
 ## Phase log
@@ -40,7 +40,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 29 | AI generator – Claude provider | BLOCKED | generator.js | – | – | Needs an Anthropic API key (`ANTHROPIC_API_KEY`) to test a real call |
 | 30 | Mobile-friendly web UI | NOT STARTED | | | | |
 | 31 | Advanced permissions | NOT STARTED | | | | |
-| 32 | Scripting | NOT STARTED | | | | |
+| 32 | Scripting (sandbox, functions, editor, debugger, external calls) | VERIFIED | public/formula.js, lib/scripting.js, lib/script-worker.js, lib/netguard.js, public/scripting-ui.js, appforge.html, server.js | tests/formula.test.js (7), tests/scripting.test.js (9) + browser (editor, test run, syntax check, functions, real save) | Pass | – |
 | 33 | Integrations | NOT STARTED | | | | |
 | 34 | Additional field types | NOT STARTED | | | | |
 | 35 | Additional report types | NOT STARTED | | | | |

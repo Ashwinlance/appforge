@@ -85,7 +85,7 @@ let API=location.protocol.startsWith('http'); // served by server.js → SQLite;
 let memOnly=false;
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
-const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null});
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[]});
 const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
 function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
 let chain=Promise.resolve(),saveErr=false;
@@ -199,7 +199,7 @@ function renderSide(){
     h+=`<div class="h">Forms</div>`+a.forms.map(f=>L('entry',f.id,f.name)).join('')+add('newForm()','+ New form');
     h+=`<div class="h">Reports</div>`+a.reports.map(r=>L('report',r.id,r.name)).join('')+add('reportModal()','+ New report');
     if(b||a.pages.length)h+=`<div class="h">Pages</div>`+a.pages.map(p=>L('page',p.id,p.name)).join('')+add('newPage()','+ New page');
-    if(b)h+=`<div class="h">Build</div>`+L('forms',null,'Form builder')+L('workflows',null,'Workflows')+(API?L('approvals',null,'Approvals')+L('portal',null,'Customer portal'):'')+L('settings',null,'App settings');
+    if(b)h+=`<div class="h">Build</div>`+L('forms',null,'Form builder')+L('workflows',null,'Workflows')+(API?L('approvals',null,'Approvals')+L('portal',null,'Customer portal'):'')+EXT.appLinks.filter(l=>!l.api||API).map(l=>L(l.sec,null,l.label)).join('')+L('settings',null,'App settings');
   }
   if(ME){
     const G=(sec,txt)=>`<a class="${V.sec===sec?'on':''}" onclick="USERS=null;INBOX=null;go({appId:null,sec:'${sec}',id:null})">${txt}</a>`;
@@ -620,9 +620,14 @@ function filterEd(P,conds,a,f,redraw){
   return `<div class="card" style="padding:10px;margin-top:6px">${conds.rules.length>1?`<div class="row">Match <select style="width:auto" onchange="${P}.match=this.value"><option value="all">all</option><option value="any" ${conds.match==='any'?'selected':''}>any</option></select> of these conditions</div>`:''}
     ${rules||'<div class="muted">No conditions – every record is included.</div>'}
     <button class="sm" style="margin-top:6px" onclick="fAdd('${P}','${f.id}');${redraw}()">+ Add condition</button></div>`}
-function fAdd(P,formId){const x=form(app(),formId).fields[0];if(x)eval(P).rules.push({field:x.name,op:OPS_BY[ftype(x)][0][0]})}
-function fField(P,i,name,formId){const x=form(app(),formId).fields.find(y=>y.name===name);Object.assign(eval(P).rules[i],{field:name,op:OPS_BY[ftype(x)][0][0],value:undefined,value2:undefined})}
-function fPick(P,i,v,on){const r=eval(P).rules[i];const cur=[].concat(r.value??[]).filter(x=>x!==v);if(on)cur.push(v);r.value=cur}
+// Editors refer to the object they edit by a path such as "RP.filters" or "WF.actions[2]". getPath resolves it
+// without eval (the page's Content-Security-Policy forbids eval), and only from these four editor drafts.
+function getPath(p){const m=/^(WF|AP|RP|KW)((?:\.[A-Za-z_]\w*|\[\d+\])*)$/.exec(String(p));if(!m)throw new Error('Invalid editor path');
+  let o=({WF:()=>WF,AP:()=>AP,RP:()=>RP,KW:()=>KW})[m[1]]();
+  for(const k of m[2].match(/\.[A-Za-z_]\w*|\[\d+\]/g)||[])o=o[k[0]==='.'?k.slice(1):+k.slice(1,-1)];return o}
+function fAdd(P,formId){const x=form(app(),formId).fields[0];if(x)getPath(P).rules.push({field:x.name,op:OPS_BY[ftype(x)][0][0]})}
+function fField(P,i,name,formId){const x=form(app(),formId).fields.find(y=>y.name===name);Object.assign(getPath(P).rules[i],{field:name,op:OPS_BY[ftype(x)][0][0],value:undefined,value2:undefined})}
+function fPick(P,i,v,on){const r=getPath(P).rules[i];const cur=[].concat(r.value??[]).filter(x=>x!==v);if(on)cur.push(v);r.value=cur}
 
 /* ---------- aggregates and number formats ---------- */
 // count | sum | avg | min | max of a numeric field. avg/min/max skip empty values; null when nothing to measure.
@@ -875,7 +880,9 @@ function actEd(P,list,redraw,fo,a,f){
         <small class="muted">Recipients: addresses, <code>$Field</code> for an email field of the record, <code>@creator</code> for who created it. Placeholders: ${f?f.fields.map(x=>`<code>{{${esc(x.name)}}}</code>`).join(' '):''} <code>{{link}}</code></small>`:
       ac.type==='webhook'?`<input type="url" placeholder="https://example.com/hook" value="${esc(ac.url)}" onchange="${P}[${i}].url=this.value">
         <small class="muted">Sends <code>{event, app, form, workflow, record:{id,data}, at}</code> as JSON after the record is saved. 5-second timeout; results appear in Recent runs. Addresses on this machine or a private network are blocked (set <code>ALLOW_PRIVATE_WEBHOOKS=true</code> on the server to allow them).</small>`:
-      `<textarea style="font-family:monospace;min-height:110px" placeholder="// record: this record's fields&#10;// records('Form name'): another form's data&#10;// alert(msg): show a message&#10;if (record.Qty > 10) record.Status = 'Packed';" onchange="${P}[${i}].code=this.value">${esc(ac.code)}</textarea>`
+      `${API?`<label class="row" style="margin-bottom:6px"><input type="checkbox" ${ac.after?'checked':''} onchange="${P}[${i}].after=this.checked"> Run after the record is saved <span class="muted">(can call external services with <code>http.get/post</code>)</span></label>`:''}
+       <textarea class="code" style="font-family:monospace;min-height:110px" placeholder="// record: this record's fields&#10;// records('Form name'): another form's data&#10;// alert(msg): show a message&#10;if (record.Qty > 10) record.Status = 'Packed';" onchange="${P}[${i}].code=this.value">${esc(ac.code)}</textarea>
+       ${API&&f?`<button class="sm" style="margin-top:6px" onclick="${P}[${i}].code=this.previousElementSibling.value;scriptEditor({path:'${P}[${i}]',formId:'${f.id}',redraw:'${redraw}'})">Open editor &amp; test</button>`:''}`
     }</div></div>`).join('')+`<button class="sm" onclick="${P}.push({type:'alert',message:''});${redraw}()">+ Add action</button>`}
 function saveWf(){if(!WF.name)return toast('Name the workflow');const a=app();
   if(WF.event!=='schedule')delete WF.schedule;else if(WF.schedule.mode==='date'&&!WF.schedule.field)return toast('Pick a date field for the schedule');
@@ -1062,6 +1069,7 @@ function render(){
     if(!a.forms[0])return m.innerHTML='<div class="card muted">This app has no forms yet.</div>';
     V.sec='entry';V.id=a.forms[0].id;renderSide();
   }
+  if(EXT.appPages[V.sec])return m.innerHTML=canBuild()||EXT.appPages[V.sec].users?EXT.appPages[V.sec](a):'<div class="card muted">Only admins and developers can open this page.</div>';
   m.innerHTML=({forms:renderBuilder,entry:renderEntry,report:renderReport,workflows:renderWorkflows,approvals:renderApprovals,portal:renderPortalSettings,page:renderPage,settings:renderSettings}[V.sec]||renderBuilder)();
 }
 /* ---------- password reset ---------- */
@@ -1217,9 +1225,10 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
     toast(r.messages.length?r.messages.join(' · '):'Saved');await portalData()}catch(err){toast(err.message)}}
 
 // Extension points for the feature modules in /static/*.js: extra top-level pages and sidebar links.
-const EXT={pages:{},links:[]};
+const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
+<script src="/static/scripting-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>
