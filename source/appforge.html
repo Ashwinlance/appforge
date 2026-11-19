@@ -74,6 +74,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px}
   <main id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
+<script src="/static/formula.js"></script>
 <script>
 /* ---------- storage ---------- */
 const KEY='appforge.v1';
@@ -455,11 +456,10 @@ function display(a,x,v){
   if(x.type==='url')return SAFE_URL.test(String(v).trim())?`<a href="${esc(String(v).trim())}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:esc(v); // never a clickable javascript: link
   return esc(v);
 }
+// Formulas: AppForge's safe expression language (/static/formula.js) – the same engine as the server.
 function evalFormulas(f,data){
-  const names=f.fields.map(x=>x.name);
-  f.fields.filter(x=>x.type==='formula'&&x.formula).forEach(x=>{
-    try{const vals=names.map(n=>{const v=data[n];return v!==''&&v!=null&&!isNaN(v)&&typeof v!=='boolean'?Number(v):v});
-      data[x.name]=new Function(...names,'return ('+x.formula+')')(...vals)}catch(e){data[x.name]='#ERR'}});
+  const vals={};for(const x of f.fields){const v=data[x.name];vals[x.name]=v!==''&&v!=null&&!isNaN(v)&&typeof v!=='boolean'&&!Array.isArray(v)?Number(v):v}
+  f.fields.filter(x=>x.type==='formula'&&x.formula).forEach(x=>{data[x.name]=vals[x.name]=AFFormula.evaluate(x.formula,vals)});
 }
 function check(c,data){if(!c||!c.field)return true;const v=data[c.field],w=c.value;const n=Number(v),m=Number(w);
   switch(c.op){case '=':return String(v)==w;case '!=':return String(v)!=w;case '>':return n>m;case '<':return n<m;case '>=':return n>=m;case '<=':return n<=m;

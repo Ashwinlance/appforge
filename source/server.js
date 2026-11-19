@@ -11,11 +11,8 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const crypto = require('node:crypto');
 const https = require('node:https');
-const net = require('node:net');
-const dns = require('node:dns');
 const { DatabaseSync } = require('node:sqlite');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const als = new AsyncLocalStorage(); // per-request context: who is acting (used by the audit trail)
@@ -323,13 +320,13 @@ function cleanSync(form, input, prev) {
   } catch (e) { throw e instanceof HttpError ? new HttpError(400, `${form.name}: ${e.message}`) : e; }
 }
 const sameData = (a, b) => { const keys = new Set([...Object.keys(a), ...Object.keys(b || {})]); for (const k of keys) if (JSON.stringify(a[k]) !== JSON.stringify(b?.[k])) return false; return true; };
-// Formulas and scripts are written by admins/developers; vm gives a fresh scope and a timeout, not a security sandbox.
+// Formulas use AppForge's own expression language (public/formula.js): it can only compute values, never run
+// code, so a formula can't reach the server or other users' browsers. Same engine in the browser.
+const Formula = require('./public/formula.js');
 function computeFormulas(form, data) {
   const vals = {};
   for (const f of form.fields) { const v = data[f.name]; vals[f.name] = v !== '' && v != null && typeof v !== 'boolean' && !Array.isArray(v) && !Number.isNaN(Number(v)) ? Number(v) : v; }
-  for (const f of form.fields.filter((x) => x.type === 'formula' && x.formula)) {
-    try { data[f.name] = vals[f.name] = vm.runInNewContext(`(${f.formula})`, { ...vals }, { timeout: 50 }); } catch { data[f.name] = vals[f.name] = '#ERR'; }
-  }
+  for (const f of form.fields.filter((x) => x.type === 'formula' && x.formula)) data[f.name] = vals[f.name] = Formula.evaluate(f.formula, vals);
 }
 
 // ---------- email ----------
@@ -444,43 +441,8 @@ function approvalEmails(appId, def, p, form, rec, { level, status, requestedBy, 
 }
 
 // ---------- webhooks ----------
-// Webhooks may not reach this machine or private networks (127.0.0.0/8, 10/8, 192.168/16, cloud metadata at
-// 169.254.169.254, IPv6 loopback/local…), so a workflow can't be used to probe or attack internal services.
-// The check runs on the address actually connected to (via `lookup`), so DNS tricks can't get around it, and
-// redirects aren't followed. Set ALLOW_PRIVATE_WEBHOOKS=true to allow internal targets (e.g. local testing).
-const ALLOW_PRIVATE_WEBHOOKS = process.env.ALLOW_PRIVATE_WEBHOOKS === 'true';
-const privateNets = new net.BlockList();
-for (const [a, p] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]]) privateNets.addSubnet(a, p, 'ipv4');
-for (const [a, p] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) privateNets.addSubnet(a, p, 'ipv6');
-function isPrivateIp(ip) {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip); if (mapped) ip = mapped[1];
-  const fam = net.isIP(ip);
-  return !fam || privateNets.check(ip, fam === 4 ? 'ipv4' : 'ipv6');
-}
-const blockedError = (host, ip) => Object.assign(new Error(`blocked: ${host} is a private or local address${ip && ip !== host ? ` (${ip})` : ''}`), { code: 'EBLOCKED' });
-function guardedLookup(hostname, opts, cb) {
-  dns.lookup(hostname, { all: true }, (err, addrs) => {
-    if (err) return cb(err);
-    const bad = !ALLOW_PRIVATE_WEBHOOKS && addrs.find((x) => isPrivateIp(x.address));
-    if (bad) return cb(blockedError(hostname, bad.address));
-    if (opts && opts.all) return cb(null, addrs);
-    cb(null, addrs[0].address, addrs[0].family);
-  });
-}
-function postWebhook(url, body) {
-  return new Promise((resolve, reject) => {
-    let u; try { u = new URL(url); } catch { return reject(new Error('invalid URL')); }
-    const host = u.hostname.replace(/^\[|\]$/g, '');
-    if (net.isIP(host) && !ALLOW_PRIVATE_WEBHOOKS && isPrivateIp(host)) return reject(blockedError(host)); // IP literals skip `lookup`
-    const req = (u.protocol === 'https:' ? https : http).request(u, {
-      method: 'POST', lookup: guardedLookup, timeout: 5000,
-      headers: { 'Content-Type': 'application/json', 'User-Agent': 'AppForge-Webhook/1', 'Content-Length': Buffer.byteLength(body) },
-    }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
-    req.on('timeout', () => req.destroy(new Error('timed out after 5 seconds')));
-    req.on('error', reject);
-    req.end(body);
-  });
-}
+// SSRF-protected outgoing HTTP lives in lib/netguard.js (shared with the script workers).
+const { isPrivateIp, guardedLookup, postWebhook } = require('./lib/netguard');
 
 // ---------- workflows: run on the server for every create / edit / delete ----------
 function matches(c, data) {
@@ -504,7 +466,7 @@ function coerce(f, v) {
 const logRun = (appId, wf, recId, event, ok, detail) => q.logRun.run(appId, wf.id ?? null, wf.name ?? null, recId ?? null, event, ok ? 1 : 0, String(detail || '').slice(0, 500), Date.now());
 
 class WorkflowRun {
-  constructor(appId, def, me) { Object.assign(this, { appId, def, me, messages: [], changed: new Map(), hooks: [] }); }
+  constructor(appId, def, me) { Object.assign(this, { appId, def, me, messages: [], changed: new Map(), hooks: [], after: [] }); }
   form(idOrName) { return (this.def.forms || []).find((f) => f.id === idOrName || f.name === idOrName); }
   appName() { return this._appName ??= q.app.get(this.appId)?.name || 'AppForge'; }
   // rec: {id, createdAt, updatedAt, createdBy, data}; event: 'create' | 'edit' | 'delete'
@@ -542,15 +504,17 @@ class WorkflowRun {
           } else if (ac.type === 'alert') {
             this.messages.push(String(ac.message ?? ''));
           } else if (ac.type === 'script') {
-            const ctx = {
-              record: JSON.parse(JSON.stringify(rec.data)),
-              alert: (m) => this.messages.push(String(m)),
-              records: (id) => { const f = this.form(id); return f ? q.formRecords.all(this.appId, f.id, 10000, 0).map((r) => JSON.parse(r.data)) : []; },
-            };
-            vm.runInNewContext(String(ac.code || ''), ctx, { timeout: 200 });
-            const next = JSON.parse(JSON.stringify(ctx.record ?? {}));
-            if (event !== 'delete' && JSON.stringify(next) !== JSON.stringify(rec.data)) { rec.data = next; dirty = true; }
-            notes.push('script ran');
+            // Scripts run in the QuickJS sandbox (lib/scripting.js), never in Node itself.
+            if (ac.after) {
+              if (rec.id) this.after.push({ code: String(ac.code || ''), form, recId: rec.id, wf, event });
+              notes.push('script will run after save');
+            } else {
+              const out = ctx.scripting.runSync({ code: String(ac.code || ''), record: rec.data, appId: this.appId, def: this.def });
+              this.messages.push(...out.messages);
+              if (out.error) throw new Error(`script error${out.error.line ? ` on line ${out.error.line}` : ''}: ${out.error.message}`);
+              if (event !== 'delete' && JSON.stringify(out.record) !== JSON.stringify(rec.data)) { rec.data = out.record; dirty = true; }
+              notes.push('script ran');
+            }
           } else if (ac.type === 'create') {
             const t = this.form(ac.formId);
             if (!t) throw new Error('Target form for "create record" no longer exists');
@@ -595,6 +559,25 @@ class WorkflowRun {
   // Call after COMMIT: webhooks are fire-and-forget and never hold the database transaction open.
   finish() {
     kickMail(); // emails queued during the transaction go out now
+    // "After save" scripts: may call external services, so they run outside the save; their record changes are
+    // saved afterwards in their own step (and appear in the record history like any other change).
+    if (this.after.length) (async () => {
+      for (const a of this.after) {
+        const recRow = q.recordAny.get(a.recId); if (!recRow) continue;
+        const before = JSON.parse(recRow.data);
+        const out = await ctx.scripting.runAsync({ code: a.code, record: before, appId: this.appId, def: this.def });
+        const calls = out.http.map((h) => `${h.method} ${h.url} → ${h.status ?? h.error}`).join('; ');
+        if (out.error) { logRun(this.appId, a.wf, a.recId, a.event, false, `after-save script error${out.error.line ? ` on line ${out.error.line}` : ''}: ${out.error.message}${calls ? ' · ' + calls : ''}`); continue; }
+        try {
+          if (a.event !== 'delete' && JSON.stringify(out.record) !== JSON.stringify(before)) {
+            const cur = q.recordAny.get(a.recId); if (!cur) continue;
+            const data = cleanSync(a.form, out.record, JSON.parse(cur.data));
+            q.upsertRec.run(a.recId, this.appId, a.form.id, JSON.stringify(data), cur.created_at, Date.now(), cur.created_by);
+          }
+          logRun(this.appId, a.wf, a.recId, a.event, true, `after-save script ran${calls ? ' · ' + calls : ''}${out.messages.length ? ' · ' + out.messages.join(' · ') : ''}`);
+        } catch (e) { logRun(this.appId, a.wf, a.recId, a.event, false, 'after-save script could not save: ' + e.message); }
+      }
+    })().catch((e) => log.error('after-save scripts failed', { err: e }));
     for (const h of this.hooks) {
       const body = JSON.stringify({ event: h.event, app: this.appId, form: h.form.name, workflow: h.wf.name, record: { id: h.rec.id, data: h.rec.data }, at: new Date().toISOString() });
       postWebhook(h.url, body)
@@ -778,8 +761,8 @@ async function appsApi(req, res, parts, url, me) {
       let def;
       if (b.definition) {
         need(canBuild(me), 'Only admins and developers can change app design');
-        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null } = b.definition;
-        def = { forms, reports, workflows, pages, approvals, portal };
+        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [] } = b.definition;
+        def = { forms, reports, workflows, pages, approvals, portal, functions };
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !row, me);
       } else if (!row) throw new HttpError(404, 'App not found');
@@ -1175,6 +1158,7 @@ const ctx = {
 const modules = [];
 const addModule = (m) => { const mod = m(ctx); if (mod) modules.push(mod); return mod; };
 addModule(require('./lib/audit'));      // first: installs the record-history triggers
+ctx.scripting = addModule(require('./lib/scripting'));
 ctx.ops = addModule(require('./lib/ops'));
 
 // ---------- HTTP ----------
@@ -1250,11 +1234,11 @@ const withContext = (req, res) => als.run({ me: null, ip: req.socket.remoteAddre
 const server = TLS
   ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) }, withContext)
   : http.createServer(withContext);
-server.listen(PORT, HOST, () => {
+Promise.all(modules.map((m) => m.ready)).then(() => server.listen(PORT, HOST, () => {
   const where = `${TLS ? 'https' : 'http'}://${HOST}:${PORT}`;
   console.log(`AppForge running at ${where}`);
   log.info('server started', { url: where, version: VERSION, settingsFile: settings.file, node: process.version });
-});
+}));
 // Graceful stop: finish requests in flight, then close the database cleanly.
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
   log.info('server stopping', { signal: sig });
