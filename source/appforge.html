@@ -63,14 +63,56 @@ th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transf
 .toast.on{opacity:1}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}
-code{background:var(--bg);padding:1px 5px;border-radius:4px}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
   .builder{grid-template-columns:1fr}main{padding:16px}}
+/* ---- mobile & touch (#30): below 900px the sidebar becomes a slide-in menu; desktop is unchanged ---- */
+.mbar,.scrim{display:none}
+.col.over{border-color:var(--accent);background:var(--accent-soft)}
+.kcard{-webkit-touch-callout:none}
+.kghost{position:fixed;z-index:20;pointer-events:none;opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(2deg);margin:0}
+.kcard.lifting{opacity:.4}
+@media (max-width:900px){
+  .mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:4;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;min-height:52px}
+  .mbar[hidden]{display:none}
+  .mbar button{font-size:20px;line-height:1;padding:8px 12px;min-height:44px;min-width:44px}
+  .mbar .t{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  aside{position:fixed;inset:0 auto 0 0;width:min(300px,85vw);z-index:8;overflow-y:auto;border-right:1px solid var(--line);border-bottom:0;
+    transform:translateX(-105%);transition:transform .2s ease,visibility 0s linear .2s;visibility:hidden}
+  body.navopen aside{transform:none;visibility:visible;transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.3)}
+  body.navopen .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:7}
+  body.navopen{overflow:hidden}
+  .nav a{padding:10px 12px}
+  .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+  .palette>div{grid-column:1/-1}.palette button{margin:0}
+  .kanban{scroll-snap-type:x proximity;padding-bottom:6px}
+  .col{min-width:min(280px,82vw);scroll-snap-align:start}
+}
+@media (max-width:600px){
+  main{padding:12px}
+  .top h1{flex-basis:100%}
+  .top input{max-width:none!important;flex:1 1 100%}
+  input,select,textarea{font-size:16px}           /* stops phones zooming into fields */
+  .card{padding:12px}
+  th,td{padding:6px}
+  .modal{padding:0;align-items:stretch}
+  .modal .card{width:100%;max-height:none;height:100%;border-radius:0}
+  .toast{left:12px;right:12px;bottom:12px;max-width:none}
+}
+@media (pointer:coarse){
+  button{min-height:40px}button.sm{min-height:34px;padding:5px 10px}
+  .nav a{padding:10px 12px}
+  input[type=checkbox],input[type=radio]{width:20px;height:20px}
+  .kanban .kcard{user-select:none;-webkit-user-select:none}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
 </style>
 </head>
 <body>
+<header class="mbar" id="mbar" hidden><button id="menuBtn" aria-label="Open menu" aria-controls="side" aria-expanded="false" onclick="toggleNav()">☰</button><span class="t" id="mtitle">AppForge</span></header>
+<div class="scrim" id="scrim" onclick="toggleNav(false)"></div>
 <div class="app">
-  <aside id="side"></aside>
+  <aside id="side" aria-label="Navigation"></aside>
   <main id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
@@ -157,7 +199,7 @@ const ident=s=>(s||'field').replace(/[^A-Za-z0-9_]/g,'_').replace(/^(\d)/,'_$1')
 let V={appId:null,sec:'home',id:null,sel:null,sort:null,q:''};
 const app=()=>S.apps.find(a=>a.id===V.appId);
 const form=(a,id)=>a.forms.find(f=>f.id===id);
-const go=(o)=>{Object.assign(V,o);render()};
+const go=(o)=>{const prev={...V};Object.assign(V,o);render();document.dispatchEvent(new CustomEvent('af:go',{detail:{prev,to:o}}))}; // modules can react to navigation
 
 /* ---------- sample app ---------- */
 function sampleApp(){
@@ -711,11 +753,13 @@ function table(a,f,list,r){const hasAp=(a.approvals||[]).some(p=>p.formId===f.id
 function kanban(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)return '<div class="card muted">Pick a group-by field in Edit report.</div>';
   const cols=g.options?[...g.options]:[...new Set(list.map(x=>x.data[g.name]))];if(list.some(x=>!cols.includes(x.data[g.name])))cols.push('');
   const title=f.fields[0];
-  return `<div class="kanban">${cols.map(c=>`<div class="col" ondragover="event.preventDefault()" ondrop="moveCard(event,'${f.id}','${g.name}',${JSON.stringify(c).replace(/"/g,'&quot;')})">
+  return `<div class="kanban">${cols.map(c=>`<div class="col" data-form="${f.id}" data-field="${esc(g.name)}" data-val="${esc(JSON.stringify(c))}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');moveCard(event,'${f.id}','${g.name}',${JSON.stringify(c).replace(/"/g,'&quot;')})">
     <b>${esc(c||'(none)')}</b> <span class="muted">${list.filter(x=>(x.data[g.name]??'')===c).length}</span>
-    ${list.filter(x=>(x.data[g.name]??'')===c).map(rc=>`<div class="kcard" draggable="${mayDo(a,f.id,rc,'edit')}" ondragstart="event.dataTransfer.setData('id','${rc.id}')" onclick="recordModal('${f.id}','${rc.id}')">
+    ${list.filter(x=>(x.data[g.name]??'')===c).map(rc=>`<div class="kcard" data-id="${rc.id}" draggable="${mayDo(a,f.id,rc,'edit')}" ondragstart="event.dataTransfer.setData('id','${rc.id}')" onclick="recordModal('${f.id}','${rc.id}')">
       <b>${display(a,title,rc.data[title.name])}</b>${f.fields.slice(1,4).filter(x=>x!==g).map(x=>`<div class="muted">${esc(x.label)}: ${display(a,x,rc.data[x.name])}</div>`).join('')}</div>`).join('')}</div>`).join('')}</div>`}
-function moveCard(e,formId,field,val){const a=app(),f=form(a,formId);const rec=a.records[formId].find(r=>r.id===e.dataTransfer.getData('id'));if(!rec)return;if(!mayDo(a,formId,rec,'edit'))return toast('You can’t edit this record');
+function moveCard(e,formId,field,val){e.preventDefault();moveRec(formId,field,val,e.dataTransfer.getData('id'))}
+// Shared by mouse drag-and-drop and touch dragging (public/responsive.js).
+function moveRec(formId,field,val,recId){const a=app(),f=form(a,formId);const rec=a.records[formId].find(r=>r.id===recId);if(!rec)return;if((rec.data[field]??'')===val)return;if(!mayDo(a,formId,rec,'edit'))return toast('You can’t edit this record');
   rec.data[field]=val;const m=API?[]:runWorkflows(a,f,rec,'edit');save();if(m.length)toast(m.join(' · '));render()}
 // Bucket key for a chart: date fields group by day / week / month / year, others by their value.
 function bucketOf(g,v,unit){
@@ -1054,7 +1098,7 @@ function renderSettings(){const a=app();
   <label class="f"><span>App name</span><input value="${esc(a.name)}" onchange="app().name=this.value;save();render()"></label>
   <div class="row"><button onclick="download(app().name+'.json',JSON.stringify(app(),null,2),'application/json')">Export app (JSON)</button>
   <button class="danger" onclick="if(confirm('Delete all records in every form?')){Object.keys(app().records).forEach(k=>app().records[k]=[]);save();toast('Data cleared')}">Clear all data</button></div>
-  <p class="muted">${API?'Saved to the AppForge server (SQLite database). No sign-in.':'Stored in this browser only (open via <code>node server.js</code> to use the database). Export the app to back it up.'}</p>
+  <p class="muted">${API?'Saved to the AppForge server (SQLite database).':'Stored in this browser only (open via <code>node server.js</code> to use the database). Export the app to back it up.'}</p>
   ${API?`<h3>REST API</h3><p class="muted">Base: <code>${esc(location.origin)}/api/apps/${a.id}/forms/{form}/records</code> — GET (list, <code>?limit=&amp;offset=</code>), POST (create), GET/PATCH/DELETE <code>/{recordId}</code>. Body: <code>{"data":{...}}</code>. Server validates mandatory fields and computes formulas.</p>
   <table><tr><th>Form</th><th>Id</th></tr>${a.forms.map(f=>`<tr><td>${esc(f.name)}</td><td><code>${f.id}</code></td></tr>`).join('')}</table>`:''}
   <label class="row f"><span>Theme</span><select style="width:auto" onchange="setTheme(this.value)">${['system','light','dark'].map(t=>`<option ${(localStorageGet('appforge.theme')||'system')===t?'selected':''}>${t}</option>`).join('')}</select></label></div>`}
@@ -1242,7 +1286,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

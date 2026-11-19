@@ -10,8 +10,14 @@ const uid = () => crypto.randomBytes(5).toString('hex');
 const pw = () => 'T' + crypto.randomUUID();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function startServer(env = {}) {
-  const port = 6000 + Math.floor(Math.random() * 3000);
+// A port the OS says is free right now (test files run in parallel, so random ports could clash).
+const freePort = () => new Promise((resolve, reject) => { const t = require('node:net').createServer(); t.once('error', reject); t.listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => resolve(p)); }); });
+async function startServer(env = {}, tries = 3) {
+  try { return await startOnce(env); }
+  catch (e) { if (tries > 1 && /EADDRINUSE/.test(e.message)) return startServer(env, tries - 1); throw e; }
+}
+async function startOnce(env) {
+  const port = await freePort();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'appforge-test-'));
   const proc = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DB: path.join(dir, 'test.db'), DATA_DIR: path.join(dir, 'data'),

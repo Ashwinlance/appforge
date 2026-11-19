@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 33 |
+| VERIFIED | 34 |
 | BLOCKED (needs something outside this machine) | 1 |
-| IN PROGRESS / NOT STARTED | 16 |
+| IN PROGRESS / NOT STARTED | 15 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
-| Bugs found during the mission | 4 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor) |
-| **Verified completion** | **33 / 50 = 66%** |
+| Bugs found during the mission | 6 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel) |
+| **Verified completion** | **34 / 50 = 68%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -38,7 +38,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 1–27 | Features verified in the audit (builder, reports, workflows, approvals, portal, email, AI generator…) | VERIFIED | – | Audit run 2026-11-19 (~110 checks) | Pass | – |
 | 28 | App JSON import/export | VERIFIED | appforge.html, server.js | B2 tests | Pass | – |
 | 29 | AI generator – Claude provider | BLOCKED | generator.js | – | – | Needs an Anthropic API key (`ANTHROPIC_API_KEY`) to test a real call |
-| 30 | Mobile-friendly web UI | NOT STARTED | | | | |
+| 30 | Mobile-friendly web UI | VERIFIED | appforge.html (mobile/touch CSS, top bar, kanban data attributes, shared moveRec, go() navigation event), public/responsive.js (new: slide-in menu, touch drag for kanban, builder scroll), tests/browser.js (new: headless Chrome/Edge driver, no extra packages) | tests/mobile.test.js (6 tests, real headless browser with touch emulation: menu open/close/Escape/outside tap, 17 pages without sideways scroll at 375px, long-press drag saves to server, tap opens / swipe does not move, full-width record form, desktop unchanged at 1280px, sign-in and portal fit); browser pane check at 375px | Pass | – |
 | 31 | Advanced permissions | VERIFIED | lib/permissions.js (new), server.js (app load, REST, sync, approvals inbox), lib/audit.js (history), appforge.html (viewForm/mayDo), public/permissions-ui.js (new) | tests/permissions.test.js (7 tests); browser check as a rep (rule filter, hidden Cost, read-only Discount, no Delete, edit keeps hidden values) and as admin (role editor save, member role assignment) | Pass | – |
 | 32 | Scripting (sandbox, functions, editor, debugger, external calls) | VERIFIED | public/formula.js, lib/scripting.js, lib/script-worker.js, lib/netguard.js, public/scripting-ui.js, appforge.html, server.js | tests/formula.test.js (7), tests/scripting.test.js (9) + browser (editor, test run, syntax check, functions, real save) | Pass | – |
 | 33 | Integrations | NOT STARTED | | | | |
