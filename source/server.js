@@ -1244,6 +1244,7 @@ ctx.query = addModule(require('./lib/query'));
 ctx.pdf = addModule(require('./lib/pdf'));
 ctx.migrateData = migrateData;
 ctx.publishing = addModule(require('./lib/publishing'));
+addModule(require('./lib/mcp'));
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------

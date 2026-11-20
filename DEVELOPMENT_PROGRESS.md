@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 42 |
+| VERIFIED | 43 |
 | BLOCKED (needs something outside this machine) | 0 |
-| IN PROGRESS / NOT STARTED | 8 |
+| IN PROGRESS / NOT STARTED | 7 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
 | Bugs found during the mission | 11 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout; composite field widgets inside <label> elements had their buttons clicked by any click in the field, e.g. finishing a signature cleared it – found and fixed before release; AI-generated apps failed to save when the model wrote web addresses without https://; a small model could drop a whole form when asked for a change; the Publishing page showed a stale change count after editing – found and fixed before release) |
-| **Verified completion** | **42 / 50 = 84%** |
+| **Verified completion** | **43 / 50 = 86%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -47,7 +47,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 36 | Record history / audit trail | VERIFIED | lib/audit.js (DB triggers + request context), server.js (17 audit points), lib/ops.js, appforge.html (History), public/admin.js (Audit log) | tests/audit.test.js (7 tests) + browser | Pass | – |
 | 37 | 2FA, SSO, passkeys | NOT STARTED | | | | |
 | 38 | AI assistant and agents | NOT STARTED | | | | |
-| 39 | MCP access | NOT STARTED | | | | |
+| 39 | MCP access | VERIFIED | lib/mcp.js (new: MCP server, Streamable HTTP, JSON-RPC 2.0; tools list_apps, describe_form, search_records, summarize_records, get/create/update/delete_record with tool annotations; API-key auth; permissions, hidden fields, publishing, validation, workflows, history and audit apply; Origin check against other sites/DNS rebinding; rate limit), appforge.html (My account → Connect an AI assistant), documentation/MCP.md, package.json (devDependency @modelcontextprotocol/sdk for tests) | tests/mcp.test.js (6, with the official MCP client SDK: connect/initialize, every tool, lookups by name, workflows, record history, hidden fields, record rules, errors, 401/403/405, revoked keys) | Pass | Limits: no server-sent event stream (each request answered directly – supported by the spec); tools only, no MCP resources or prompts. |
 | 40 | Native Android / iOS apps | NOT STARTED | | | | |
 | 41 | Staging / production publishing | VERIFIED | lib/publishing.js (new: draft/staging/production per app, testers, numbered versions, promote, roll back into the draft, change summaries, audit), server.js + lib/query.js + lib/pdf.js + lib/audit.js (every design read goes through liveRow: builders draft, testers staging, users/portal/schedules/approvals/emails production; data migrations only when publishing to production; values of fields the other version names differently are kept), public/publish-ui.js (new: Build → Publishing), appforge.html (read-only previews via ?env=) | tests/publishing.test.js (7: off by default, draft invisible to users, testers, workflows only after publishing, rename migrates data at publish with nothing lost before, roll back, portal, turning off) + tests/publishui.test.js (3 headless-browser tests incl. a read-only preview that refuses to save) | Pass | Limits: records are shared between versions (no separate test data per environment); large-form queries made while previewing use the draft design. |
 | 42 | Backup and restore | VERIFIED | lib/ops.js, public/admin.js, server.js | tests/ops.test.js (4 tests) + browser restore | Pass | – |

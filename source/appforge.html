@@ -323,7 +323,11 @@ function renderAccount(){
     <label class="f"><span>${t('New password')}</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
     <button class="primary">${t('Update password')}</button></form></div>
   <div class="card"><b>API key</b><p class="muted">Use with <code>Authorization: Bearer &lt;key&gt;</code> to call the REST API as yourself. It's shown only once.</p>
-    <div id="keyOut"></div><div class="row"><button onclick="newKey()">${ME.hasApiKey?'Replace key':'Generate key'}</button>${ME.hasApiKey?'<button class="danger" onclick="revokeKey()">Revoke</button>':''}</div></div></div>`}
+    <div id="keyOut"></div><div class="row"><button onclick="newKey()">${ME.hasApiKey?'Replace key':'Generate key'}</button>${ME.hasApiKey?'<button class="danger" onclick="revokeKey()">Revoke</button>':''}</div></div>
+  <div class="card"><b>Connect an AI assistant (MCP)</b><p class="muted">Claude and other AI assistants can search, summarise and update your apps through MCP – always with your permissions. Use your API key above.</p>
+    <div class="muted" style="font-size:13px">Address</div><code style="display:block;margin:4px 0 10px">${esc(location.origin)}/api/mcp</code>
+    <div class="muted" style="font-size:13px">Claude Code</div><code style="display:block;margin:4px 0 10px">claude mcp add --transport http appforge ${esc(location.origin)}/api/mcp --header "Authorization: Bearer YOUR_KEY"</code>
+    <div class="muted" style="font-size:13px">Other clients (JSON settings)</div><pre style="margin:4px 0 0;padding:8px;background:var(--bg);border-radius:6px;white-space:pre-wrap;font:12px/1.4 monospace">${esc(JSON.stringify({mcpServers:{appforge:{type:'http',url:location.origin+'/api/mcp',headers:{Authorization:'Bearer YOUR_KEY'}}}},null,2))}</pre></div></div>`}
 async function changePw(e){e.preventDefault();try{await call('POST','api/me/password',Object.fromEntries(new FormData(e.target)));e.target.reset();toast('Password updated. Other devices were signed out.')}catch(err){toast(err.message)}}
 async function newKey(){if(ME.hasApiKey&&!confirm('Replace your API key? The old key stops working.'))return;try{const {apiKey}=await call('POST','api/me/apikey');ME.hasApiKey=true;render();
   document.getElementById('keyOut').innerHTML=`<p><code style="word-break:break-all">${esc(apiKey)}</code></p><p class="muted">Copy it now – it won't be shown again.</p>`}catch(err){toast(err.message)}}
