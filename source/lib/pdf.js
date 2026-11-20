@@ -26,13 +26,24 @@ module.exports = function pdf(ctx) {
     const r = db.prepare('SELECT data FROM records WHERE id = ? AND app_id = ? AND form_id = ?').get(String(id), appId, formId);
     return r ? String(JSON.parse(r.data)[tf] ?? id) : '';
   }
-  const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Money and dates follow the app's region (#47): App settings → Region. Defaults match what PDFs always showed.
+  const regionOf = (def) => ({ locale: '', currency: 'INR', dateFormat: '', ...(def?.region || {}) });
+  const money = (n, def) => { const r = regionOf(def); try { return new Intl.NumberFormat(r.locale || 'en-IN', { style: 'currency', currency: r.currency }).format(Number(n)); } catch { return Number(n).toFixed(2); } };
+  const dateText = (v, def) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v)); if (!m) return String(v);
+    const [, Y, M, D] = m, r = regionOf(def);
+    if (r.dateFormat === 'iso') return `${Y}-${M}-${D}`;
+    if (r.dateFormat === 'mdy') return `${M}/${D}/${Y}`;
+    if (r.dateFormat === 'dmy_dot') return `${D}.${M}.${Y}`;
+    if (r.dateFormat === 'long' || r.dateFormat === 'locale') return new Date(+Y, +M - 1, +D).toLocaleDateString(r.locale || 'en-IN', r.dateFormat === 'long' ? { day: 'numeric', month: 'short', year: 'numeric' } : undefined);
+    return `${D}/${M}/${Y}`;   // printed documents default to day/month/year
+  };
   function text(def, appId, x, v) {
     if (v == null || v === '') return '';
     switch (x.type) {
       case 'lookup': return lookupTitle(def, appId, x.lookupForm, v);
       case 'checkbox': return v ? 'Yes' : 'No';
-      case 'currency': return Number.isFinite(Number(v)) ? money(v) : String(v);
+      case 'currency': return Number.isFinite(Number(v)) ? money(v, def) : String(v);
       case 'multiselect': return [].concat(v).join(', ');
       case 'rating': return '★'.repeat(+v || 0) + '☆'.repeat(Math.max(0, (x.max || 5) - (+v || 0)));
       case 'richtext': return Rich.toText(v);
@@ -40,7 +51,7 @@ module.exports = function pdf(ctx) {
       case 'file': case 'image': return v.name || '';
       case 'signature': return '(signed)';
       case 'subform': return `${Array.isArray(v) ? v.length : 0} rows`;
-      case 'date': { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v)); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v); }
+      case 'date': return dateText(v, def);
       case 'datetime': return String(v).replace('T', ' ');
       case 'number': case 'decimal': case 'formula': if (typeof v === 'number') return v.toLocaleString('en-IN', { maximumFractionDigits: 4 }); break;
     }
@@ -253,7 +264,7 @@ module.exports = function pdf(ctx) {
     doc.moveDown(0.6);
     const rows = q.records.map((r) => cols.map((x) => text(def, def.id, x, r.data[x.name])));
     const sums = cols.map((x) => (num(x) && q.totals?.[x.name] != null ? q.totals[x.name] : null));   // over every matching record
-    if (sums.some((s) => s != null) && q.records.length) rows.push(cols.map((x, i) => (sums[i] != null ? (x.type === 'currency' ? money(sums[i]) : sums[i].toLocaleString('en-GB')) : i === 0 ? 'Total' : '')));
+    if (sums.some((s) => s != null) && q.records.length) rows.push(cols.map((x, i) => (sums[i] != null ? (x.type === 'currency' ? money(sums[i], def) : sums[i].toLocaleString('en-GB')) : i === 0 ? 'Total' : '')));
     table(doc, cols.map((x) => ({ label: x.label, align: num(x) ? 'right' : 'left', w: x.type === 'textarea' || x.type === 'richtext' ? 2 : 1 })), rows);
     footer(doc, `${def.name} · ${form.name}`);
     const buf = await toBuffer(doc);

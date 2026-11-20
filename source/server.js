@@ -143,6 +143,8 @@ CREATE TABLE IF NOT EXISTS password_resets (
 // Migration for databases created before users existed.
 if (!db.prepare('PRAGMA table_info(records)').all().some((c) => c.name === 'created_by'))
   db.exec('ALTER TABLE records ADD COLUMN created_by TEXT');
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'lang'))
+  db.exec('ALTER TABLE users ADD COLUMN lang TEXT');   // interface language (#47)
 db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
 
 const q = {
@@ -235,7 +237,7 @@ function validUser(b, partial) {
   if (!partial || 'name' in b) if (!String(b.name || '').trim()) throw new HttpError(400, 'Name is required');
   if (!partial || 'role' in b) if (!ROLES.includes(b.role)) throw new HttpError(400, 'Role must be admin, developer, user or portal');
 }
-const userOut = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, hasApiKey: !!u.api_key_hash, createdAt: u.created_at, apps: q.access.all(u.id).map((r) => r.app_id) });
+const userOut = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, lang: u.lang || null, hasApiKey: !!u.api_key_hash, createdAt: u.created_at, apps: q.access.all(u.id).map((r) => r.app_id) });
 
 function cookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, v.join('=')])); }
 function startSession(req, res, user) {
@@ -726,6 +728,13 @@ async function authApi(req, res, parts, me) {
     audit('apikey.created', { target: me.email });
     return send(res, 200, { apiKey: key }); // shown once; only the hash is stored
   }
+  // The person's interface language (#47)
+  if (p === 'me/lang' && m === 'PUT') {
+    const b = await readBody(req), lang = String(b.lang || '');
+    if (!['en', 'hi', 'es', 'fr', 'de'].includes(lang)) throw new HttpError(400, 'Unknown language');
+    db.prepare('UPDATE users SET lang = ? WHERE id = ?').run(lang, me.id);
+    return send(res, 200, { ok: true, lang });
+  }
   if (p === 'me/apikey' && m === 'DELETE') { q.setApiKey.run(null, me.id); audit('apikey.revoked', { target: me.email }); return send(res, 204); }
 
   if (parts[1] === 'users') {
@@ -809,8 +818,8 @@ async function appsApi(req, res, parts, url, me) {
       let def;
       if (b.definition) {
         need(canBuild(me), 'Only admins and developers can change app design');
-        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [] } = b.definition;
-        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates };
+        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [], region = null, translations = null } = b.definition;
+        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates, region, translations };
         if (row) migrateData(appId, JSON.parse(row.definition), def);
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !row, me);
@@ -1100,7 +1109,7 @@ const signups = new Map(); // IP -> {n, until}: at most 20 sign-ups per IP per 1
 async function portalApi(req, res, parts, me) {
   const m = req.method, appId = parts[2], sub = parts.slice(3).join('/');
   const { row, def, p } = portalOf(appId);
-  if (sub === 'info' && m === 'GET') return send(res, 200, { name: row.name, title: p.title || row.name, welcome: p.welcome || '', allowSignup: !!p.allowSignup });
+  if (sub === 'info' && m === 'GET') return send(res, 200, { name: row.name, title: p.title || row.name, welcome: p.welcome || '', allowSignup: !!p.allowSignup, region: def.region || null, translations: def.translations || null });
   if (sub === 'signup' && m === 'POST') {
     if (!p.allowSignup) throw new HttpError(403, 'Sign-up is closed. Contact us for an account.');
     const ip = clientIp(req), s = signups.get(ip);

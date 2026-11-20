@@ -93,12 +93,12 @@
       const k = addDays(gridStart, i), recs = byDay.get(k) || [], other = k.slice(0, 7) !== st.ym;
       cells += `<div class="calday${other ? ' other' : ''}${k === today ? ' today' : ''}" role="gridcell" aria-label="${k}"><div class="calnum">${+k.slice(8)}</div>
         ${recs.slice(0, 3).map((rc) => `<button class="calchip" style="background:${col(rc)}" title="${esc(titleOf(a, f, rc))}" onclick="recordModal('${f.id}','${rc.id}')">${esc(titleOf(a, f, rc))}</button>`).join('')}
-        ${recs.length > 3 ? `<button class="calmore" onclick="calDay('${r.id}','${k}')">+${recs.length - 3} more</button>` : ''}</div>`;
+        ${recs.length > 3 ? `<button class="calmore" onclick="calDay('${r.id}','${k}')">${t('+{n} more', { n: recs.length - 3 })}</button>` : ''}</div>`;
     }
     window._calDays = { rid: r.id, f, byDay };
-    return `${legend(a, f, r, d.list)}<div class="card"><div class="row" style="margin-bottom:10px"><button class="sm" aria-label="Previous month" onclick="${go(mon(-1))}">‹</button>
-      <b style="min-width:150px;text-align:center">${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="sm" aria-label="Next month" onclick="${go(mon(1))}">›</button>
-      <button class="sm" onclick="${go(today.slice(0, 7))}">Today</button>${d.more ? `<span class="muted">Showing ${d.list.length.toLocaleString()} of ${d.total.toLocaleString()} – filter to see all</span>` : ''}</div>
+    return `${legend(a, f, r, d.list)}<div class="card"><div class="row" style="margin-bottom:10px"><button class="sm" aria-label="${t('Previous month')}" onclick="${go(mon(-1))}">‹</button>
+      <b style="min-width:150px;text-align:center">${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="sm" aria-label="${t('Next month')}" onclick="${go(mon(1))}">›</button>
+      <button class="sm" onclick="${go(today.slice(0, 7))}">${t('Today')}</button>${d.more ? `<span class="muted">Showing ${d.list.length.toLocaleString()} of ${d.total.toLocaleString()} – filter to see all</span>` : ''}</div>
       <div class="calgrid" role="grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => `<div class="calhead" role="columnheader">${w}</div>`).join('')}${cells}</div></div>`;
   }
   window.calDay = (rid, k) => {

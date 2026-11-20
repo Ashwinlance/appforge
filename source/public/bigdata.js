@@ -40,7 +40,7 @@
   }
   const bigChanged = () => { BQ.clear(); };
   window.bigChanged = bigChanged;
-  const pending = (e) => (e.err ? `<div class="card req">${esc(e.err)}</div>` : '<div class="card muted">Loading…</div>');
+  const pending = (e) => (e.err ? `<div class="card req">${esc(e.err)}</div>` : `<div class="card muted">${t('Loading…')}</div>`);
 
   // ---------- record titles for lookups into big forms ----------
   const TITLES = {}; const want = {}; let titleTimer = null;
@@ -92,10 +92,10 @@
     else if (r.type === 'chart') body = `<div class="card">${bigChart(a, f, r)}</div>`;
     else body = bigTable(a, f, r);
     return `<div class="top"><h1>${esc(r.name)}</h1>
-      <input style="max-width:220px" placeholder="Search…" aria-label="Search records" value="${esc(V.q)}" oninput="bigSearch(this)">
-      <button onclick="exportCSV('${r.id}')">Export CSV</button>${window.reportActions ? reportActions(a, r) : ''}${mayDo(a, f.id, null, 'create') ? `<button onclick="importCSV('${f.id}')">Import CSV</button>` : ''}
+      <input style="max-width:220px" placeholder="${t('Search…')}" aria-label="${t('Search…')}" value="${esc(V.q)}" oninput="bigSearch(this)">
+      <button onclick="exportCSV('${r.id}')">${t('Export CSV')}</button>${window.reportActions ? reportActions(a, r) : ''}${mayDo(a, f.id, null, 'create') ? `<button onclick="importCSV('${f.id}')">${t('Import CSV')}</button>` : ''}
       ${canBuild() ? `<button onclick="reportModal('${r.id}')">Edit report</button><button class="danger" onclick="delReport('${r.id}')">Delete</button>` : ''}
-      ${mayDo(a, f.id, null, 'create') ? `<button class="primary" onclick="recordModal('${f.id}')">+ Add record</button>` : ''}</div>
+      ${mayDo(a, f.id, null, 'create') ? `<button class="primary" onclick="recordModal('${f.id}')">${t('+ Add record')}</button>` : ''}</div>
       ${saved ? `<p class="muted" style="margin:-8px 0 10px">Showing records where ${esc(saved)}</p>` : ''}${quickBar(a, f, r)}${body}`;
   }
   window.bigReport = bigReport;
@@ -120,15 +120,15 @@
     const from = d.total ? pg.page * pg.size + 1 : 0, to = Math.min(d.total, (pg.page + 1) * pg.size);
     return `<div class="card tablewrap"><table><thead><tr>${cols.map((x) => `<th onclick="V.sort=['${x.name}',V.sort&&V.sort[0]==='${x.name}'?-V.sort[1]:1];V.bp=null;render()">${esc(x.label)}${V.sort && V.sort[0] === x.name ? (V.sort[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}${hasAp ? '<th>Approval</th>' : ''}<th></th></tr></thead>
       <tbody>${list.map((rc) => `<tr>${cols.map((x) => `<td>${display(a, x, rc.data[x.name])}</td>`).join('')}${hasAp ? `<td>${apBadge(rc.approval)}</td>` : ''}
-        <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">${mayDo(a, f.id, rc, 'edit') ? 'Edit' : 'View'}</button> ${mayDo(a, f.id, null, 'create') ? `<button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">Copy</button>` : ''} ${mayDo(a, f.id, rc, 'delete') ? `<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">Delete</button>` : ''}</td></tr>`).join('')
-        || `<tr><td colspan="${cols.length + 2}" class="muted">No records match.</td></tr>`}</tbody>
+        <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">${mayDo(a, f.id, rc, 'edit') ? t('Edit') : t('View')}</button> ${mayDo(a, f.id, null, 'create') ? `<button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">${t('Copy')}</button>` : ''} ${mayDo(a, f.id, rc, 'delete') ? `<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">${t('Delete')}</button>` : ''}</td></tr>`).join('')
+        || `<tr><td colspan="${cols.length + 2}" class="muted">${t('No records match.')}</td></tr>`}</tbody>
       ${d.total && numCols.length ? `<tfoot><tr>${cols.map((x, i) => `<td style="font-weight:600;border-top:2px solid var(--line)">${d.totals?.[x.name] != null ? fmtNum(d.totals[x.name], null, f, x.name) : i === 0 ? 'Total' : ''}</td>`).join('')}${hasAp ? '<td></td>' : ''}<td></td></tr></tfoot>` : ''}</table>
-      <div class="row" style="margin-top:8px"><span class="muted" style="flex:1">${from.toLocaleString()}–${to.toLocaleString()} of ${d.total.toLocaleString()} records${d.total && numCols.length ? ' · totals cover all matching records' : ''}</span>
+      <div class="row" style="margin-top:8px"><span class="muted" style="flex:1">${t('{from}–{to} of {n} records', { from: from.toLocaleString(), to: to.toLocaleString(), n: d.total.toLocaleString() })}${d.total && numCols.length ? ' · totals cover all matching records' : ''}</span>
         <select style="width:auto" aria-label="Rows per page" onchange="V.bp={rid:'${r.id}',page:0,size:+this.value};render()">${PAGE_SIZES.map((n) => `<option ${n === pg.size ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <button class="sm" ${pg.page ? '' : 'disabled'} onclick="V.bp={rid:'${r.id}',page:0,size:${pg.size}};render()" aria-label="First page">«</button>
-        <button class="sm" ${pg.page ? '' : 'disabled'} onclick="V.bp={rid:'${r.id}',page:${pg.page - 1},size:${pg.size}};render()">‹ Prev</button>
-        <span class="muted">Page ${(pg.page + 1).toLocaleString()} of ${pages.toLocaleString()}</span>
-        <button class="sm" ${pg.page < pages - 1 ? '' : 'disabled'} onclick="V.bp={rid:'${r.id}',page:${pg.page + 1},size:${pg.size}};render()">Next ›</button>
+        <button class="sm" ${pg.page ? '' : 'disabled'} onclick="V.bp={rid:'${r.id}',page:${pg.page - 1},size:${pg.size}};render()">${t('‹ Prev')}</button>
+        <span class="muted">${t('Page {p} of {n}', { p: (pg.page + 1).toLocaleString(), n: pages.toLocaleString() })}</span>
+        <button class="sm" ${pg.page < pages - 1 ? '' : 'disabled'} onclick="V.bp={rid:'${r.id}',page:${pg.page + 1},size:${pg.size}};render()">${t('Next ›')}</button>
         <button class="sm" ${pg.page < pages - 1 ? '' : 'disabled'} onclick="V.bp={rid:'${r.id}',page:${pages - 1},size:${pg.size}};render()" aria-label="Last page">»</button></div></div>`;
   }
 
@@ -143,7 +143,7 @@
     const title = f.fields[0];
     return `<div class="kanban">${cols.map((c) => { const gr = groups.get(c) || { count: 0, records: [] };
       return `<div class="col" data-form="${f.id}" data-field="${esc(g.name)}" data-val="${esc(JSON.stringify(c))}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');moveCard(event,'${f.id}','${g.name}',${JSON.stringify(c).replace(/"/g, '&quot;')})">
-      <b>${esc(c || '(none)')}</b> <span class="muted">${gr.count.toLocaleString()}</span>
+      <b>${esc(c ? tl(a, c) : t('(none)'))}</b> <span class="muted">${gr.count.toLocaleString()}</span>
       ${(gr.records || []).map((rc) => `<div class="kcard" data-id="${rc.id}" draggable="${mayDo(a, f.id, rc, 'edit')}" ondragstart="event.dataTransfer.setData('id','${rc.id}')" onclick="recordModal('${f.id}','${rc.id}')">
         <b>${display(a, title, rc.data[title.name])}</b>${f.fields.slice(1, 4).filter((x) => x !== g).map((x) => `<div class="muted">${esc(x.label)}: ${display(a, x, rc.data[x.name])}</div>`).join('')}</div>`).join('')}
       ${gr.count > (gr.records || []).length ? `<div class="muted" style="margin-top:8px;font-size:12px">Showing ${(gr.records || []).length} of ${gr.count.toLocaleString()} – search or filter to narrow down</div>` : ''}</div>`; }).join('')}</div>`;
@@ -162,7 +162,7 @@
   function bigChart(a, f, r, extra) {
     const g = f.fields.find((x) => x.name === r.groupBy); if (!g) return '<div class="muted">Pick a group-by field in Edit report.</div>';
     const e = bq(a, f.id, { ...(extra || reportBody(f, r)), group: { field: g.name, unit: ftype(g) === 'date' ? r.dateGroup || 'month' : undefined, agg: r.agg, aggField: r.aggField }, limit: 0 });
-    if (!e.data) return e.err ? `<div class="req">${esc(e.err)}</div>` : '<div class="muted">Loading…</div>';
+    if (!e.data) return e.err ? `<div class="req">${esc(e.err)}</div>` : `<div class="muted">${t('Loading…')}</div>`;
     return chartBody(a, f, r, g, groupVals(a, f, r, g, e.data.groups), e.data.total);
   }
 

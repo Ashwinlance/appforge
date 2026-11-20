@@ -14,7 +14,7 @@
     if (on && !mq.matches) return;
     document.body.classList.toggle('navopen', on);
     const btn = $('menuBtn');
-    btn.setAttribute('aria-expanded', String(on)); btn.setAttribute('aria-label', on ? 'Close menu' : 'Open menu');
+    btn.setAttribute('aria-expanded', String(on)); btn.setAttribute('aria-label', on ? t('Close menu') : t('Open menu'));
     if (on) $('side').querySelector('a, button')?.focus(); else if (document.activeElement && $('side').contains(document.activeElement)) btn.focus();
   };
   // Top-bar title: the current app, or the page.

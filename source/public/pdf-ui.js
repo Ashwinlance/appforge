@@ -9,7 +9,7 @@
   // ---------- record dialog: PDF (choose a template when there are some) and Print ----------
   window.recordActions = (a, fid, rid) => {
     if (!rid) return '';
-    const print = '<button class="sm" onclick="printRecord()">Print</button>';
+    const print = `<button class="sm" onclick="printRecord()">${t('Print')}</button>`;
     if (!API) return print;
     const ts = tplFor(a, fid);
     const pdf = ts.length
@@ -25,7 +25,7 @@
   };
 
   // ---------- reports: PDF of the matching records, and Print ----------
-  window.reportActions = (a, r) => `${API ? `<button onclick="reportPdf('${r.id}')">PDF</button>` : ''}<button onclick="window.print()">Print</button>`;
+  window.reportActions = (a, r) => `${API ? `<button onclick="reportPdf('${r.id}')">PDF</button>` : ''}<button onclick="window.print()">${t('Print')}</button>`;
   window.reportPdf = async (rid) => {
     const a = app(), r = a.reports.find((x) => x.id === rid), f = viewForm(a, form(a, r.formId));
     const body = { title: r.name, columns: r.type === 'table' ? r.columns : null, filters: bigServerConds(f, r.filters || r.filter),

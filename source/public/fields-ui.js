@@ -6,7 +6,7 @@
   const EXTF = new Set(['file', 'image', 'subform', 'richtext', 'signature', 'address']);
   window.EXTF = EXTF;
   const SUB_TYPES = { text: 'Single line', number: 'Number', decimal: 'Decimal', currency: 'Currency', date: 'Date', email: 'Email', dropdown: 'Dropdown', checkbox: 'Checkbox', formula: 'Formula' };
-  const ADDR = [['street', 'Street address'], ['city', 'City'], ['state', 'State / region'], ['postal', 'Postal code'], ['country', 'Country']];
+  const ADDR = [['street', 'Street address'], ['city', 'City'], ['state', 'State / region'], ['postal', 'Postal code'], ['country', 'Country']];   // labels shown through t()
   const json = (v) => esc(JSON.stringify(v ?? ''));
   const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   const fileUrl = (v) => `/api/files/${encodeURIComponent(v.id)}`;
@@ -14,10 +14,10 @@
 
   // ---------- inputs ----------
   function filePreview(kind, v) {
-    if (!v || !v.id) return '<span class="muted">No file</span>';
+    if (!v || !v.id) return `<span class="muted">${t('No file')}</span>`;
     const link = `<a href="${fileUrl(v)}" target="_blank" rel="noopener">${esc(v.name)}</a> <span class="muted">${size(v.size)}</span>`;
     return `${kind === 'image' ? `<img src="${fileUrl(v)}" alt="${esc(v.name)}" style="max-height:120px;max-width:100%;border-radius:6px;display:block;margin-bottom:4px">` : '📎 '}${link}
-      <button type="button" class="sm" onclick="fuClear(this)">Remove</button>`;
+      <button type="button" class="sm" onclick="fuClear(this)">${t('Remove')}</button>`;
   }
   function subInput(s, v) {
     const a = `data-sub="${esc(s.name)}"`;
@@ -52,10 +52,10 @@
           ${v ? `<div class="sig-cur"><img src="${esc(v)}" alt="Signature" style="max-height:120px;max-width:100%;background:#fff;border-radius:6px;display:block"></div>` : ''}
           <canvas width="600" height="180" style="${v ? 'display:none;' : ''}width:100%;max-width:600px;height:150px;border:1px dashed var(--line);border-radius:6px;background:#fff;touch-action:none;cursor:crosshair"
             aria-label="Signature pad" onpointerdown="sigDown(event,this)" onpointermove="sigMove(event,this)" onpointerup="sigUp(this)" onpointerleave="sigUp(this)"></canvas>
-          <div class="row" style="margin-top:4px"><button type="button" class="sm" onclick="sigClear(this)">${v ? 'Sign again' : 'Clear'}</button><span class="muted">Sign with a mouse, pen or finger</span></div></div>`;
+          <div class="row" style="margin-top:4px"><button type="button" class="sm" onclick="sigClear(this)">${v ? t('Sign again') : t('Clear')}</button><span class="muted">${t('Sign with a mouse, pen or finger')}</span></div></div>`;
       case 'address': {
         const o = v && typeof v === 'object' ? v : {};
-        const inp = ([k, l]) => `<input data-k="${k}" placeholder="${l}" aria-label="${esc(x.label)}: ${l}" value="${esc(o[k] || '')}" autocomplete="${{ street: 'street-address', city: 'address-level2', state: 'address-level1', postal: 'postal-code', country: 'country-name' }[k]}">`;
+        const inp = ([k, l]) => `<input data-k="${k}" placeholder="${t(l)}" aria-label="${esc(x.label)}: ${t(l)}" value="${esc(o[k] || '')}" autocomplete="${{ street: 'street-address', city: 'address-level2', state: 'address-level1', postal: 'postal-code', country: 'country-name' }[k]}">`;
         return `<div class="addr" style="display:grid;gap:6px"><input type="hidden" ${n} value="">${inp(ADDR[0])}
           <div class="row" style="flex-wrap:nowrap">${inp(ADDR[1])}${inp(ADDR[2])}</div><div class="row" style="flex-wrap:nowrap">${inp(ADDR[3])}${inp(ADDR[4])}</div></div>`;
       }
@@ -64,7 +64,7 @@
         return `<div class="subf" data-subs="${json(subs)}"><input type="hidden" ${n} value="">
           <div class="tablewrap"><table><thead><tr>${subs.map((s) => `<th style="cursor:default">${esc(s.label)}${s.required ? ' <span class="req">*</span>' : ''}</th>`).join('')}<th></th></tr></thead>
           <tbody oninput="sfCalc(this.closest('.subf'))" onchange="sfCalc(this.closest('.subf'))">${rows.map((r) => subRow(subs, r)).join('')}</tbody></table></div>
-          <button type="button" class="sm" onclick="sfAdd(this)">+ Add row</button></div>`;
+          <button type="button" class="sm" onclick="sfAdd(this)">${t('+ Add row')}</button></div>`;
       }
     }
     return '';
@@ -122,7 +122,7 @@
       case 'subform': {
         const rows = Array.isArray(v) ? v : [], subs = x.subFields || [];
         if (!full) return `${rows.length} row${rows.length === 1 ? '' : 's'}`;
-        const cell = (s, val) => (val == null || val === '' ? '' : s.type === 'checkbox' ? (val ? '✓' : '') : s.type === 'currency' ? '₹' + Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : esc(val));
+        const cell = (s, val) => (val == null || val === '' ? '' : s.type === 'checkbox' ? (val ? '✓' : '') : s.type === 'currency' ? esc(fmtMoney(val, a)) : esc(val));
         return rows.length ? `<div class="tablewrap"><table><thead><tr>${subs.map((s) => `<th style="cursor:default">${esc(s.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${subs.map((s) => `<td>${cell(s, r[s.name])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<span class="muted">No rows</span>';
       }
     }

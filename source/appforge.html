@@ -144,7 +144,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <main id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
-<script src="/static/formula.js"></script><script src="/static/richtext.js"></script>
+<script src="/static/i18n.js"></script><script src="/static/formula.js"></script><script src="/static/richtext.js"></script>
 <script>
 /* ---------- storage ---------- */
 const KEY='appforge.v1';
@@ -155,7 +155,7 @@ let API=location.protocol.startsWith('http'); // served by server.js → SQLite;
 let memOnly=false;
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
-const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[]});
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[],region:a.region||null,translations:a.translations||null});
 const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
 function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
 let chain=Promise.resolve(),saveErr=false;
@@ -201,7 +201,7 @@ async function load(){
   if(API){
     let r;try{r=await fetch('api/me')}catch(e){r=null}
     if(r&&r.status===401){const j=await r.json();return renderAuth(j.needsSetup)}
-    if(r&&r.ok){ME=await r.json();
+    if(r&&r.ok){ME=await r.json();if(ME.lang)setLang(ME.lang);
       if(ME.role==='portal'){document.getElementById('side').innerHTML='';return document.getElementById('main').innerHTML=`<div class="card" style="max-width:440px;margin:10vh auto">
         <b>This is a customer portal account.</b><p class="muted">Open your portal instead:</p>${ME.apps.map(id=>`<p><a href="/portal/${encodeURIComponent(id)}">Go to your portal</a></p>`).join('')||'<p class="muted">No portal is linked to this account.</p>'}
         <button onclick="logout()">Sign out</button></div>`}
@@ -261,19 +261,19 @@ function sampleApp(){
 function renderSide(){
   const a=app();
   let h=`<div class="brand"><i></i>AppForge</div>
-  <div class="nav"><a class="${!a&&V.sec==='home'?'on':''}" onclick="go({appId:null,sec:'home'})">All apps</a>`;
+  <div class="nav"><a class="${!a&&V.sec==='home'?'on':''}" onclick="go({appId:null,sec:'home'})">${t('All apps')}</a>`;
   const b=canBuild(),add=(fn,txt)=>b?`<a class="muted" onclick="${fn}">${txt}</a>`:'';
   if(a){
     const L=(sec,id,txt)=>`<a class="${V.sec===sec&&V.id===id?'on':''}" onclick="go({sec:'${sec}',id:${id?`'${id}'`:null},sel:null,q:'',sort:null})">${esc(txt)}</a>`;
-    h+=`<div class="h">${esc(a.name)}</div>`;
-    h+=`<div class="h">Forms</div>`+a.forms.filter(f=>mayDo(a,f.id,null,'create')).map(f=>L('entry',f.id,f.name)).join('')+add('newForm()','+ New form');
-    h+=`<div class="h">Reports</div>`+a.reports.filter(r=>mayDo(a,r.formId,null,'view')).map(r=>L('report',r.id,r.name)).join('')+add('reportModal()','+ New report');
-    if(b||a.pages.length)h+=`<div class="h">Pages</div>`+a.pages.map(p=>L('page',p.id,p.name)).join('')+add('newPage()','+ New page');
+    h+=`<div class="h">${esc(tl(a,a.name))}</div>`;
+    h+=`<div class="h">${t('Forms')}</div>`+a.forms.filter(f=>mayDo(a,f.id,null,'create')).map(f=>L('entry',f.id,tl(a,f.name))).join('')+add('newForm()','+ New form');
+    h+=`<div class="h">${t('Reports')}</div>`+a.reports.filter(r=>mayDo(a,r.formId,null,'view')).map(r=>L('report',r.id,tl(a,r.name))).join('')+add('reportModal()','+ New report');
+    if(b||a.pages.length)h+=`<div class="h">${t('Pages')}</div>`+a.pages.map(p=>L('page',p.id,tl(a,p.name))).join('')+add('newPage()','+ New page');
     if(b)h+=`<div class="h">Build</div>`+L('forms',null,'Form builder')+L('workflows',null,'Workflows')+(API?L('approvals',null,'Approvals')+L('portal',null,'Customer portal'):'')+EXT.appLinks.filter(l=>!l.api||API).map(l=>L(l.sec,null,l.label)).join('')+L('settings',null,'App settings');
   }
   if(ME){
     const G=(sec,txt)=>`<a class="${V.sec===sec?'on':''}" onclick="USERS=null;INBOX=null;go({appId:null,sec:'${sec}',id:null})">${txt}</a>`;
-    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`My approvals${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+EXT.links.filter(l=>!l.roles||l.roles.includes(ME.role)).map(l=>G(l.sec,l.label)).join('')+G('account','My account')+`<a onclick="logout()">Sign out</a>`;
+    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`${t('My approvals')}${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+EXT.links.filter(l=>!l.roles||l.roles.includes(ME.role)).map(l=>G(l.sec,l.label)).join('')+G('account',t('My account'))+`<a onclick="logout()">${t('Sign out')}</a>`;
   }
   document.getElementById('side').innerHTML=h+'</div>';
 }
@@ -281,15 +281,15 @@ function renderSide(){
 /* ---------- home ---------- */
 function renderHome(){
   const b=canBuild();
-  return `<div class="top"><h1>Your apps</h1>${b?`${API?'<button class="primary" onclick="genModal()">✨ Generate with AI</button>':''}
+  return `<div class="top"><h1>${t('Your apps')}</h1>${b?`${API?'<button class="primary" onclick="genModal()">✨ Generate with AI</button>':''}
     <button onclick="importApp()">Import</button>
     <button onclick="addSample()">Add sample app</button>
     <button class="primary" onclick="newApp()">+ New app</button>`:''}</div>
-  <div class="grid">${S.apps.map(a=>`<div class="card"><b>${esc(a.name)}</b>
-    <div class="muted">${a.forms.length} forms · ${a.reports.length} reports${b?` · ${a.workflows.length} workflows`:''}</div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="openApp('${a.id}')">Open</button>
+  <div class="grid">${S.apps.map(a=>`<div class="card"><b>${esc(tl(a,a.name))}</b>
+    <div class="muted">${t('{n} forms · {r} reports',{n:a.forms.length,r:a.reports.length})}${b?` · ${a.workflows.length} workflows`:''}</div>
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="openApp('${a.id}')">${t('Open')}</button>
     ${b?`<button class="danger" onclick="delApp('${a.id}')">Delete</button>`:''}</div></div>`).join('')||
-    `<div class="card muted">${b?'No apps yet. Create one, or add the sample app to explore.':'No apps have been shared with you yet. Ask an admin for access.'}</div>`}</div>`;
+    `<div class="card muted">${b?'No apps yet. Create one, or add the sample app to explore.':t('No apps have been shared with you yet. Ask an admin for access.')}</div>`}</div>`;
 }
 
 /* ---------- sign-in, account, users ---------- */
@@ -297,13 +297,13 @@ function renderAuth(setup){
   document.getElementById('side').innerHTML='';
   document.getElementById('main').innerHTML=`<div class="card" style="max-width:380px;margin:8vh auto">
     <div class="brand" style="margin-bottom:6px"><i></i>AppForge</div>
-    <p class="muted">${setup?'Welcome! Create the first admin account to get started.':'Sign in to continue.'}</p>
+    <p class="muted">${setup?'Welcome! Create the first admin account to get started.':t('Sign in to continue.')}</p>${langPicker()}
     <form onsubmit="authSubmit(event,${setup})">
       ${setup?'<label class="f"><span>Your name</span><input name="name" required autocomplete="name"></label>':''}
-      <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="username"></label>
-      <label class="f"><span>Password</span><input name="password" type="password" required minlength="${setup?8:1}" autocomplete="${setup?'new-password':'current-password'}"></label>
-      <button class="primary" style="width:100%">${setup?'Create admin account':'Sign in'}</button>
-      ${setup?'':'<p class="muted"><a href="#" onclick="renderForgot(false);return false">Forgot password?</a></p>'}
+      <label class="f"><span>${t('Email')}</span><input name="email" type="email" required autocomplete="username"></label>
+      <label class="f"><span>${t('Password')}</span><input name="password" type="password" required minlength="${setup?8:1}" autocomplete="${setup?'new-password':'current-password'}"></label>
+      <button class="primary" style="width:100%">${setup?'Create admin account':t('Sign in')}</button>
+      ${setup?'':`<p class="muted"><a href="#" onclick="renderForgot(false);return false">${t('Forgot password?')}</a></p>`}
       <p class="req" id="authErr"></p></form></div>`;
 }
 async function authSubmit(e,setup){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
@@ -311,12 +311,12 @@ async function authSubmit(e,setup){e.preventDefault();const d=Object.fromEntries
   catch(err){document.getElementById('authErr').textContent=err.message}}
 async function logout(){await chain;try{await call('POST','api/logout')}catch(e){}ME=null;S={apps:[]};INBOX=null;PEOPLE=null;PENDING_N=0;USERS=null;for(const k in synced)delete synced[k];renderAuth(false)}
 function renderAccount(){
-  return `<div class="top"><h1>My account</h1></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
-  <div class="card"><b>${esc(ME.name)}</b><div class="muted">${esc(ME.email)} · ${ME.role}</div></div>
-  <div class="card"><b>Change password</b><form onsubmit="changePw(event)" style="margin-top:10px">
-    <label class="f"><span>Current password</span><input type="password" name="current" required autocomplete="current-password"></label>
-    <label class="f"><span>New password</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-    <button class="primary">Update password</button></form></div>
+  return `<div class="top"><h1>${t('My account')}</h1></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+  <div class="card"><b>${esc(ME.name)}</b><div class="muted">${esc(ME.email)} · ${ME.role}</div><div style="margin-top:10px">${langPicker()}</div></div>
+  <div class="card"><b>${t('Change password')}</b><form onsubmit="changePw(event)" style="margin-top:10px">
+    <label class="f"><span>${t('Current password')}</span><input type="password" name="current" required autocomplete="current-password"></label>
+    <label class="f"><span>${t('New password')}</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="primary">${t('Update password')}</button></form></div>
   <div class="card"><b>API key</b><p class="muted">Use with <code>Authorization: Bearer &lt;key&gt;</code> to call the REST API as yourself. It's shown only once.</p>
     <div id="keyOut"></div><div class="row"><button onclick="newKey()">${ME.hasApiKey?'Replace key':'Generate key'}</button>${ME.hasApiKey?'<button class="danger" onclick="revokeKey()">Revoke</button>':''}</div></div></div>`}
 async function changePw(e){e.preventDefault();try{await call('POST','api/me/password',Object.fromEntries(new FormData(e.target)));e.target.reset();toast('Password updated. Other devices were signed out.')}catch(err){toast(err.message)}}
@@ -527,8 +527,10 @@ function display(a,x,v){
   if(window.EXTF?.has(x.type))return fieldDisplay(a,x,v);
   if(x.type==='lookup')return esc(recTitle(a,x.lookupForm,v));
   if(x.type==='checkbox')return v?'✓':'';
-  if(x.type==='multiselect')return esc([].concat(v).join(', '));
-  if(x.type==='currency')return '₹'+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(x.type==='multiselect')return esc([].concat(v).map(o=>tl(a,o)).join(', '));
+  if(x.type==='currency')return esc(fmtMoney(v,a));               // the app's currency and locale (#47)
+  if(x.type==='date')return esc(fmtDate(v,a));if(x.type==='datetime')return esc(fmtDateTime(v,a));
+  if(x.type==='dropdown'||x.type==='radio')return esc(tl(a,v));
   if(x.type==='rating')return '★'.repeat(+v)+'<span class="muted">'+'★'.repeat(Math.max(0,(x.max||5)-v))+'</span>';
   if(x.type==='url')return SAFE_URL.test(String(v).trim())?`<a href="${esc(String(v).trim())}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:esc(v); // never a clickable javascript: link
   return esc(v);
@@ -583,9 +585,9 @@ function inputFor(a,x,v){
     case 'date':return `<input type="date" ${n} value="${esc(v)}">`;
     case 'datetime':return `<input type="datetime-local" ${n} value="${esc(v)}">`;
     case 'checkbox':return `<input type="checkbox" ${n} ${v===true||v==='true'?'checked':''}>`;
-    case 'dropdown':return `<select ${n}><option value="">-Select-</option>${x.options.map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
-    case 'radio':return x.options.map(o=>`<label class="row"><input type="radio" ${n} value="${esc(o)}" ${o==v?'checked':''}> ${esc(o)}</label>`).join('');
-    case 'multiselect':return `<select multiple ${n}>${x.options.map(o=>`<option ${[].concat(v||[]).includes(o)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'dropdown':return `<select ${n}><option value="">-</option>${x.options.map(o=>`<option value="${esc(o)}" ${o==v?'selected':''}>${esc(tl(a,o))}</option>`).join('')}</select>`;
+    case 'radio':return x.options.map(o=>`<label class="row"><input type="radio" ${n} value="${esc(o)}" ${o==v?'checked':''}> ${esc(tl(a,o))}</label>`).join('');
+    case 'multiselect':return `<select multiple ${n}>${x.options.map(o=>`<option value="${esc(o)}" ${[].concat(v||[]).includes(o)?'selected':''}>${esc(tl(a,o))}</option>`).join('')}</select>`;
     case 'lookup':if(isBig(a,x.lookupForm))return lookupPicker(a,x,v);return `<select ${n}><option value="">-Select-</option>${(a.records[x.lookupForm]||[]).map(r=>`<option value="${r.id}" ${r.id==v?'selected':''}>${esc(recTitle(a,x.lookupForm,r.id))}</option>`).join('')}</select>`;
     case 'rating':return `<select ${n}>${Array.from({length:(x.max||5)+1},(_,i)=>`<option value="${i}" ${i==v?'selected':''}>${i?'★'.repeat(i):'–'}</option>`).join('')}</select>`;
     case 'formula':return `<input disabled value="${esc(v)}" placeholder="Calculated on save">`;
@@ -594,21 +596,21 @@ function inputFor(a,x,v){
 }
 // One field in a form. Composite widgets (#34) contain buttons, so they can't sit inside a <label>: a click anywhere in
 // a label is passed on to its first button or input (e.g. finishing a signature stroke would press "Clear").
-function fieldBox(x,inner){const t=`${esc(x.label)}${x.required?' <span class="req">*</span>':''}`;
+function fieldBox(x,inner){const t=`${esc(tl(app()||STUB,x.label))}${x.required?' <span class="req">*</span>':''}`;
   return window.EXTF?.has(x.type)?`<div class="f fx" role="group" aria-label="${esc(x.label)}"><span>${t}</span>${inner}</div>`:`<label class="f"><span>${t}</span>${inner}</label>`}
 function formHTML(a,f,data,editId,readOnly){f=viewForm(a,f);
   if(readOnly)return `<div>${f.fields.map(x=>`<div class="f"><span class="muted">${esc(x.label)}</span><div>${window.EXTF?.has(x.type)?fieldDisplay(a,x,data[x.name],true):display(a,x,data[x.name])}</div></div>`).join('')}</div>`;
   return `<form id="entry" onsubmit="submitEntry(event,'${f.id}',${editId?`'${editId}'`:null})">
     ${f.fields.map(x=>fieldBox(x,x._ro?(window.EXTF?.has(x.type)?fieldDisplay(a,x,data[x.name],true)||'<span class="muted">–</span>':inputFor(a,x,data[x.name]??(editId?'':x.default??'')).replace(/^<(input|select|textarea)/,'<$1 disabled')):inputFor(a,x,data[x.name]??(editId?'':x.default??'')))).join('')}
-    <div class="row"><button class="primary">${editId?'Update':'Submit'}</button><button type="reset">Reset</button></div></form>`;
+    <div class="row"><button class="primary">${editId?t('Update'):t('Submit')}</button><button type="reset">${t('Reset')}</button></div></form>`;
 }
 function readForm(f,el){const d={};f.fields.forEach(x=>{if(x.type==='formula'||x._ro)return;if(window.EXTF?.has(x.type))return d[x.name]=fieldRead(x,el);const els=el.querySelectorAll(`[name="${CSS.escape(x.name)}"]`);
   if(x.type==='checkbox')d[x.name]=els[0].checked;else if(x.type==='radio')d[x.name]=[...els].find(e=>e.checked)?.value||'';
   else if(x.type==='multiselect')d[x.name]=[...els[0].selectedOptions].map(o=>o.value);
   else if(['number','decimal','currency','rating'].includes(x.type))d[x.name]=els[0].value===''?'':Number(els[0].value);else d[x.name]=els[0].value.trim()});return d}
 function validate(f,d){for(const x of f.fields){if(x._ro)continue;const v=d[x.name];
-  if(x.required&&(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false&&x.type!=='checkbox'))return x.label+' is mandatory';
-  if(x.type==='email'&&v&&!/^\S+@\S+\.\S+$/.test(v))return 'Enter a valid email for '+x.label;
+  if(x.required&&(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false&&x.type!=='checkbox'))return t('{label} is mandatory',{label:tl(app()||STUB,x.label)});
+  if(x.type==='email'&&v&&!/^\S+@\S+\.\S+$/.test(v))return t('Enter a valid email for {label}',{label:tl(app()||STUB,x.label)});
   if(x.type==='url'&&v&&!SAFE_URL.test(String(v).trim()))return x.label+' must be a web address starting with http:// or https://'}return null}
 const SAFE_URL=/^(https?:\/\/|mailto:)/i; // same rule as the server
 function submitEntry(e,formId,editId){
@@ -617,12 +619,12 @@ function submitEntry(e,formId,editId){
   const list=a.records[f.id]=a.records[f.id]||[];let rec;
   if(editId){rec=list.find(r=>r.id===editId);Object.assign(rec.data,d);rec.updatedAt=Date.now()}else{rec={id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:d};list.push(rec)}
   evalFormulas(f,rec.data);const msgs=API?[]:runWorkflows(a,f,rec,editId?'edit':'create');save();closeModal(); // with the server, workflow messages arrive with the save result
-  toast(msgs.length?msgs.join(' · '):(editId?'Record updated':'Record added'));if(!editId)e.target.reset();render();
+  toast(msgs.length?msgs.join(' · '):(editId?t('Record updated'):t('Record added')));if(!editId)e.target.reset();render();
 }
 function renderEntry(){const a=app(),f=form(a,V.id);
   return `<div class="top"><h1>${esc(f.name)}</h1>${canBuild()?`<button onclick="go({sec:'forms'})">Edit form</button>`:''}
-    <button onclick="go({sec:'report',id:'${a.reports.find(r=>r.formId===f.id)?.id||''}'})">View records</button></div>
-    <div class="card" style="max-width:640px">${!mayDo(a,f.id,null,'create')?'<div class="muted">You can’t add records to this form.</div>':f.fields.length?formHTML(a,f,{}):'<div class="muted">This form has no fields yet.</div>'}</div>`}
+    <button onclick="go({sec:'report',id:'${a.reports.find(r=>r.formId===f.id)?.id||''}'})">${t('View records')}</button></div>
+    <div class="card" style="max-width:640px">${!mayDo(a,f.id,null,'create')?`<div class="muted">${t('You can’t add records to this form.')}</div>`:f.fields.length?formHTML(a,f,{}):`<div class="muted">${t('This form has no fields yet.')}</div>`}</div>`}
 
 /* ---------- filters (shared by reports, quick filters and KPI widgets) ---------- */
 // A filter set is {match:'all'|'any', rules:[{field, op, value, value2}]}. Reports saved before this
@@ -742,13 +744,13 @@ function fmtNum(v,fmt,f,field){
   if(v==null||Number.isNaN(v))return '–';
   const cur=fmt==='currency'||(!fmt&&f?.fields.find(y=>y.name===field)?.type==='currency');
   if(fmt==='percent')return Number(v).toLocaleString(undefined,{maximumFractionDigits:1})+'%';
-  return (cur?'₹':'')+Number(v).toLocaleString(undefined,cur?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2});
+  return cur?fmtMoney(v,app()):fmtNumber(v,app());
 }
 
 /* ---------- reports ---------- */
 // Quick filters are per viewer and per visit (V.qf); they never change the saved report.
 const qfFields=f=>f.fields.filter(x=>['dropdown','radio','lookup','checkbox'].includes(x.type)).slice(0,4);
-const QF_DATES=[['','All time'],['today','Today'],['this week','This week'],['this month','This month'],['last month','Last month'],['last n:30','Last 30 days'],['last n:90','Last 90 days'],['this year','This year']];
+const QF_DATES=[['','All time'],['today','Today'],['this week','This week'],['this month','This month'],['last month','Last month'],['last n:30','Last 30 days'],['last n:90','Last 90 days'],['this year','This year']]; // labels go through t() when shown
 function quickRules(f,r){const q=V.qf&&V.qf.rid===r.id?V.qf:null;if(!q)return [];
   const rules=Object.entries(q.vals||{}).filter(([,v])=>v!=='').map(([k,v])=>{const x=f.fields.find(y=>y.name===k);
     return x?.type==='checkbox'?{field:k,op:v==='yes'?'true':'false'}:{field:k,op:'in',value:[v]}});
@@ -767,10 +769,10 @@ function quickBar(a,f,r){
     return `<label class="row" style="gap:4px"><span class="muted">${esc(x.label)}</span><select style="width:auto" onchange="qfSet('${r.id}','${x.name}',this.value)"><option value="">All</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`};
   const parts=qfFields(f).filter(x=>!(x.type==='lookup'&&isBig(a,x.lookupForm))).map(sel);
   if(dates.length)parts.push(`<label class="row" style="gap:4px">${dates.length>1?`<select style="width:auto" onchange="qfSet('${r.id}','@dateField',this.value)">${dates.map(x=>`<option value="${x.name}" ${x.name===dateField?'selected':''}>${esc(x.label)}</option>`).join('')}</select>`:`<span class="muted">${esc(dates[0].label)}</span>`}
-    <select style="width:auto" onchange="qfSet('${r.id}','@dateField','${dateField}');qfSet('${r.id}','@date',this.value)">${QF_DATES.map(([v,l])=>`<option value="${v}" ${v===q.date?'selected':''}>${l}</option>`).join('')}</select></label>`);
+    <select style="width:auto" onchange="qfSet('${r.id}','@dateField','${dateField}');qfSet('${r.id}','@date',this.value)">${QF_DATES.map(([v,l])=>`<option value="${v}" ${v===q.date?'selected':''}>${t(l)}</option>`).join('')}</select></label>`);
   if(!parts.length)return '';
   const active=quickRules(f,r).length;
-  return `<div class="row" style="margin:-6px 0 12px;gap:14px">${parts.join('')}${active?`<button class="sm" onclick="V.qf=null;render()">Clear filters</button>`:''}</div>`}
+  return `<div class="row" style="margin:-6px 0 12px;gap:14px">${parts.join('')}${active?`<button class="sm" onclick="V.qf=null;render()">${t('Clear filters')}</button>`:''}</div>`}
 function renderReport(){
   const a=app(),r=a.reports.find(x=>x.id===V.id);if(!r)return '<div class="card muted">Report not found.</div>';
   if(isBig(a,r.formId))return bigReport(a,r);   // #45: the server filters, sorts and pages
@@ -779,21 +781,21 @@ function renderReport(){
   if(r.type==='kanban')body=kanban(a,f,list,r);else if(r.type==='chart')body=`<div class="card">${chart(a,f,list,r)}</div>`;else if(window.EXTR?.has(r.type))body=extraReport(a,f,list,r);else body=table(a,f,list,r);
   const saved=describeConds(a,f,r.filters||r.filter);
   return `<div class="top"><h1>${esc(r.name)}</h1>
-    <input style="max-width:220px" placeholder="Search…" value="${esc(V.q)}" oninput="V.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('main .top input');s.focus();s.setSelectionRange(99,99)},250)">
-    <button onclick="exportCSV('${r.id}')">Export CSV</button>${window.reportActions?reportActions(a,r):''}${mayDo(a,f.id,null,'create')?`<button onclick="importCSV('${f.id}')">Import CSV</button>`:''}
+    <input style="max-width:220px" placeholder="${t('Search…')}" aria-label="${t('Search…')}" value="${esc(V.q)}" oninput="V.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('main .top input');s.focus();s.setSelectionRange(99,99)},250)">
+    <button onclick="exportCSV('${r.id}')">${t('Export CSV')}</button>${window.reportActions?reportActions(a,r):''}${mayDo(a,f.id,null,'create')?`<button onclick="importCSV('${f.id}')">${t('Import CSV')}</button>`:''}
     ${canBuild()?`<button onclick="reportModal('${r.id}')">Edit report</button><button class="danger" onclick="delReport('${r.id}')">Delete</button>`:''}
-    ${mayDo(a,f.id,null,'create')?`<button class="primary" onclick="recordModal('${f.id}')">+ Add record</button>`:''}</div>
-    ${saved?`<p class="muted" style="margin:-8px 0 10px">Showing records where ${esc(saved)}</p>`:''}${quickBar(a,f,r)}${body}`;
+    ${mayDo(a,f.id,null,'create')?`<button class="primary" onclick="recordModal('${f.id}')">${t('+ Add record')}</button>`:''}</div>
+    ${saved?`<p class="muted" style="margin:-8px 0 10px">${esc(t('Showing records where {c}',{c:saved}))}</p>`:''}${quickBar(a,f,r)}${body}`;
 }
 function table(a,f,list,r){const hasAp=(a.approvals||[]).some(p=>p.formId===f.id)||list.some(rc=>rc.approval);
   const cols=r?.columns?.length?f.fields.filter(x=>r.columns.includes(x.name)):f.fields;
   const sums=cols.map(x=>NUMF.includes(x.type)&&x.type!=='rating'?list.reduce((t,rc)=>t+(Number(rc.data[x.name])||0),0):null);
   return `<div class="card tablewrap"><table><thead><tr>${cols.map(x=>`<th onclick="V.sort=[ '${x.name}', V.sort&&V.sort[0]==='${x.name}'?-V.sort[1]:1];render()">${esc(x.label)}${V.sort&&V.sort[0]===x.name?(V.sort[1]>0?' ▲':' ▼'):''}</th>`).join('')}${hasAp?'<th>Approval</th>':''}<th></th></tr></thead>
   <tbody>${list.map(rc=>`<tr>${cols.map(x=>`<td>${display(a,x,rc.data[x.name])}</td>`).join('')}${hasAp?`<td>${apBadge(rc.approval)}</td>`:''}
-    <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">${mayDo(a,f.id,rc,'edit')?'Edit':'View'}</button> ${mayDo(a,f.id,null,'create')?`<button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">Copy</button>`:''} ${mayDo(a,f.id,rc,'delete')?`<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">Delete</button>`:''}</td></tr>`).join('')
-    ||`<tr><td colspan="${cols.length+2}" class="muted">No records match.</td></tr>`}</tbody>
+    <td style="white-space:nowrap"><button class="sm" onclick="recordModal('${f.id}','${rc.id}')">${mayDo(a,f.id,rc,'edit')?t('Edit'):t('View')}</button> ${mayDo(a,f.id,null,'create')?`<button class="sm" onclick="dupRecord('${f.id}','${rc.id}')">${t('Copy')}</button>`:''} ${mayDo(a,f.id,rc,'delete')?`<button class="sm danger" onclick="delRecord('${f.id}','${rc.id}')">${t('Delete')}</button>`:''}</td></tr>`).join('')
+    ||`<tr><td colspan="${cols.length+2}" class="muted">${t('No records match.')}</td></tr>`}</tbody>
   ${list.length&&sums.some(s=>s!=null)?`<tfoot><tr>${cols.map((x,i)=>`<td style="font-weight:600;border-top:2px solid var(--line)">${sums[i]!=null?fmtNum(sums[i],null,f,x.name):i===0?'Total':''}</td>`).join('')}${hasAp?'<td></td>':''}<td></td></tr></tfoot>`:''}</table>
-    <div class="muted" style="margin-top:8px">${list.length} record${list.length===1?'':'s'}</div></div>`}
+    <div class="muted" style="margin-top:8px">${list.length===1?t('1 record'):t('{n} records',{n:list.length})}</div></div>`}
 function kanban(a,f,list,r){const g=f.fields.find(x=>x.name===r.groupBy);if(!g)return '<div class="card muted">Pick a group-by field in Edit report.</div>';
   const cols=g.options?[...g.options]:[...new Set(list.map(x=>x.data[g.name]))];if(list.some(x=>!cols.includes(x.data[g.name])))cols.push('');
   const title=f.fields[0];
@@ -877,7 +879,7 @@ async function showHistory(formId,recId){const a=app(),f=form(a,formId);
   ${h.length?h.map(e=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(e.by||'system')}</b> ${verb[e.action]||esc(e.action)} <span class="muted">· ${new Date(e.at).toLocaleString()}</span>
     ${e.action==='update'?`<table style="margin-top:4px">${Object.entries(e.changes).map(([k,[o,n]])=>`<tr><td class="muted" style="width:30%">${esc(label(k))}</td><td>${val(k,o)} → ${val(k,n)}</td></tr>`).join('')}</table>`:''}</div>`).join(''):'<p class="muted">No history yet.</p>'}`)}
 function dupRecord(fid,rid){const a=app();if(isBig(a,fid))return bigDup(a,fid,rid);const r=a.records[fid].find(x=>x.id===rid);a.records[fid].push({id:uid(),createdAt:Date.now(),createdBy:ME&&ME.id,data:JSON.parse(JSON.stringify(r.data))});save();render()}
-function delRecord(fid,rid){if(!confirm('Delete this record?'))return;const a=app();if(isBig(a,fid))return bigDelete(a,fid,rid);a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
+function delRecord(fid,rid){if(!confirm(t('Delete this record?')))return;const a=app();if(isBig(a,fid))return bigDelete(a,fid,rid);a.records[fid]=a.records[fid].filter(r=>r.id!==rid);save();render()}
 function exportCSV(rid){const a=app(),r=a.reports.find(x=>x.id===rid);if(isBig(a,r.formId))return bigExportCSV(a,r);const [f,list]=rows(a,r);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
   const txt=[f.fields.map(x=>q(x.label)).join(','),...list.map(rc=>f.fields.map(x=>q(window.EXTF?.has(x.type)?fieldText(x,rc.data[x.name]):x.type==='lookup'?recTitle(a,x.lookupForm,rc.data[x.name]):[].concat(rc.data[x.name]??'').join('; '))).join(','))].join('\n');
   download(r.name+'.csv',txt,'text/csv')}
@@ -1052,14 +1054,14 @@ function apHistory(x){return x.history.length?`<div class="muted" style="margin-
 function renderInbox(){
   if(!INBOX){loadInbox().then(render);return '<div class="muted">Loading…</div>'}
   return `<div class="top"><h1>My approvals</h1><button onclick="INBOX=null;render()">Refresh</button></div>
-  <h3 style="margin:0 0 8px">Waiting for you (${INBOX.pending.length})</h3>
+  <h3 style="margin:0 0 8px">${t('Waiting for you ({n})',{n:INBOX.pending.length})}</h3>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${INBOX.pending.map(x=>`<div class="card">
     <b>${esc(x.process)}</b> <span class="muted">· ${esc(x.app.name)} / ${esc(x.form.name)}</span>
     <div class="muted">Requested by ${esc(x.requestedBy)} · ${new Date(x.createdAt).toLocaleString()}${x.levels>1?` · level ${x.level+1} of ${x.levels}`:''}</div>
     <div style="margin:8px 0">${apRecordHTML(x)}</div>${apHistory(x)}
     <textarea id="c_${x.id}" placeholder="Comment (optional)" style="margin-top:8px;min-height:50px"></textarea>
-    <div class="row" style="margin-top:8px"><button class="primary" onclick="decide('${x.id}','approve')">Approve</button><button class="danger" onclick="decide('${x.id}','reject')">Reject</button></div></div>`).join('')
-    ||'<div class="card muted">Nothing waiting for you.</div>'}</div>
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="decide('${x.id}','approve')">${t('Approve')}</button><button class="danger" onclick="decide('${x.id}','reject')">${t('Reject')}</button></div></div>`).join('')
+    ||`<div class="card muted">${t('Nothing waiting for you.')}</div>`}</div>
   <h3 style="margin:20px 0 8px">Recent (requested or decided by you)</h3>
   <div class="card tablewrap">${INBOX.recent.length?`<table><thead><tr><th>Process</th><th>App / form</th><th>Status</th><th>Requested</th><th>History</th></tr></thead><tbody>${INBOX.recent.map(x=>`<tr>
     <td>${esc(x.process)}</td><td>${esc(x.app.name)} / ${esc(x.form.name)}</td><td>${apBadge(x)}${x.status==='pending'?`<div class="muted">waiting on ${esc(x.approvers.join(' or '))}</div>`:''}</td>
@@ -1204,7 +1206,7 @@ async function forgotSubmit(e,portal){e.preventDefault();const email=String(new 
 function renderReset(portal){
   if(!portal)document.getElementById('side').innerHTML='';
   document.getElementById('main').innerHTML=authCard(`<h3 style="margin-top:0">Choose a new password</h3>
-    <form onsubmit="resetSubmit(event,${portal})"><label class="f"><span>New password</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+    <form onsubmit="resetSubmit(event,${portal})"><label class="f"><span>${t('New password')}</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
     <label class="f"><span>Repeat it</span><input name="again" type="password" required minlength="8" autocomplete="new-password"></label>
     <button class="primary" style="width:100%">Set password and sign in</button><p class="req" id="rErr"></p></form>`,portal)}
 async function resetSubmit(e,portal){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
@@ -1276,7 +1278,11 @@ function portalField(fid,name,on){const c=app().portal.forms.find(x=>x.formId===
 
 /* ---------- customer portal: the page customers use (/portal/:appId) ---------- */
 const PT={appId:null,info:null,data:null,denied:null,tab:null,mode:'login'};
-const STUB={forms:[],records:{}}; // portal forms have no lookups, so display/inputFor never need app data
+const STUB={forms:[],records:{}};
+// Language picker (#47): remembered in this browser and, when signed in, on the account.
+function langPicker(){return `<label class="row" style="gap:6px"><span class="muted">${t('Language')}</span><select style="width:auto" aria-label="${t('Language')}" onchange="chooseLang(this.value)">${Object.entries(I18N.LANGS).map(([k,l])=>`<option value="${k}" ${k===I18N.lang?'selected':''}>${l}</option>`).join('')}</select></label>`}
+async function chooseLang(code){setLang(code);if(API&&ME){try{await call('PUT','api/me/lang',{lang:code});ME.lang=code}catch(e){}}
+  if(/^\/portal\//.test(location.pathname))renderPortal();else if(!ME&&API)renderAuth(false);else render()} // portal forms have no lookups, so display/inputFor never need app data
 async function pfetch(method,url,body){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
   const t=await r.text();const j=t?JSON.parse(t):null;if(!r.ok){const e=new Error(j?.error||'Error '+r.status);e.status=r.status;throw e}return j}
 const pmain=h=>document.getElementById('main').innerHTML=h;
@@ -1284,7 +1290,7 @@ async function portalLoad(){
   document.querySelector('.app').style.gridTemplateColumns='1fr';document.getElementById('side').style.display='none';
   if(resetToken()){PT.appId=decodeURIComponent(location.pathname.split('/')[2]||'');try{PT.info=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/info`)}catch(e){}return renderReset(true)}
   PT.appId=decodeURIComponent(location.pathname.split('/')[2]||'');
-  try{PT.info=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/info`)}
+  try{PT.info=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/info`);Object.assign(STUB,{region:PT.info.region,translations:PT.info.translations})}
   catch(e){return pmain('<div class="card" style="max-width:420px;margin:10vh auto"><b>This portal isn’t available.</b><p class="muted">Check the link, or contact the business that sent it.</p></div>')}
   document.title=PT.info.title;await portalData();
 }
@@ -1294,8 +1300,8 @@ async function portalData(){PT.denied=null;
   catch(e){PT.data=null;if(e.status===403)PT.denied=e.message}
   renderPortal()}
 function renderPortal(){const I=PT.info,D=PT.data;
-  const head=`<div class="row" style="justify-content:space-between;margin-bottom:18px"><div class="brand"><i></i>${esc(I.title)}</div>
-    ${D||PT.denied?`<div class="row"><span class="muted">${esc(D?.me.name||'')}</span><button onclick="portalLogout()">Sign out</button></div>`:''}</div>`;
+  const head=`<div class="row" style="justify-content:space-between;margin-bottom:18px"><div class="brand"><i></i>${esc(tl(STUB,I.title))}</div>${langPicker()}
+    ${D||PT.denied?`<div class="row"><span class="muted">${esc(D?.me.name||'')}</span><button onclick="portalLogout()">${t('Sign out')}</button></div>`:''}</div>`;
   if(PT.denied)return pmain(`<div style="max-width:900px;margin:0 auto">${head}<div class="card">${esc(PT.denied)}</div></div>`);
   if(!D){const su=PT.mode==='signup'&&I.allowSignup;
     return pmain(`<div style="max-width:420px;margin:6vh auto">${head}<div class="card">
@@ -1315,9 +1321,9 @@ function renderPortal(){const I=PT.info,D=PT.data;
     ${f.fields.filter(x=>!x.readonly).map(x=>fieldBox(x,inputFor(STUB,x,x.default??''))).join('')}
     <button class="primary">Submit</button></form></div>`;
   if(f&&kind==='list'){const ap=f.records.some(r=>r.approval);
-    body=`<div class="card tablewrap">${f.records.length?`<table><thead><tr><th>Submitted</th>${f.fields.map(x=>`<th>${esc(x.label)}</th>`).join('')}${ap?'<th>Status</th>':''}${f.canEdit?'<th></th>':''}</tr></thead><tbody>
+    body=`<div class="card tablewrap">${f.records.length?`<table><thead><tr><th>${t('Submitted')}</th>${f.fields.map(x=>`<th>${esc(tl(STUB,x.label))}</th>`).join('')}${ap?`<th>${t('Status')}</th>`:''}${f.canEdit?'<th></th>':''}</tr></thead><tbody>
       ${f.records.map(r=>`<tr><td style="white-space:nowrap">${new Date(r.createdAt).toLocaleDateString()}</td>${f.fields.map(x=>`<td>${display(STUB,x,r.data[x.name])}</td>`).join('')}${ap?`<td>${apBadge(r.approval)}</td>`:''}
-      ${f.canEdit?`<td><button class="sm" onclick="portalEdit('${f.id}','${r.id}')">Edit</button></td>`:''}</tr>`).join('')}</tbody></table>`:'<span class="muted">You have no records here yet.</span>'}</div>`}
+      ${f.canEdit?`<td><button class="sm" onclick="portalEdit('${f.id}','${r.id}')">${t('Edit')}</button></td>`:''}</tr>`).join('')}</tbody></table>`:`<span class="muted">${t('You have no records here yet.')}</span>`}</div>`}
   pmain(`<div style="max-width:1000px;margin:0 auto">${head}
     <div class="row" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button class="${k===PT.tab?'primary':''}" onclick="PT.tab='${k}';renderPortal()">${esc(l)}</button>`).join('')}</div>${body}</div>`)}
 async function portalAuth(e,signup){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
@@ -1327,12 +1333,12 @@ async function portalLogout(){try{await pfetch('POST','/api/logout')}catch(e){}P
 const pEditable=f=>({...f,fields:f.fields.filter(x=>!x.readonly)}); // what readForm/validate should look at
 async function portalSubmit(e,fid){e.preventDefault();const f=pEditable(PT.data.forms.find(x=>x.id===fid));const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
   try{const r=await pfetch('POST',`/api/portal/${encodeURIComponent(PT.appId)}/forms/${fid}/records`,{data:d});
-    toast(r.messages.length?r.messages.join(' · '):'Submitted – thank you!');if(f.canView)PT.tab='list:'+fid;await portalData()}catch(err){toast(err.message)}}
+    toast(r.messages.length?r.messages.join(' · '):t('Submitted – thank you!'));if(f.canView)PT.tab='list:'+fid;await portalData()}catch(err){toast(err.message)}}
 function portalEdit(fid,rid){const f=PT.data.forms.find(x=>x.id===fid),r=f.records.find(x=>x.id===rid);
-  modal(`<h3>Edit</h3><form onsubmit="portalSave(event,'${fid}','${rid}')">${f.fields.map(x=>x.readonly
+  modal(`<h3>${t('Edit')}</h3><form onsubmit="portalSave(event,'${fid}','${rid}')">${f.fields.map(x=>x.readonly
     ?`<div class="f"><span style="font-weight:600;display:block">${esc(x.label)}</span>${display(STUB,x,r.data[x.name])||'<span class="muted">–</span>'}</div>`
     :fieldBox(x,inputFor(STUB,x,r.data[x.name]??''))).join('')}
-  <div class="row"><button class="primary">Save</button><button type="button" onclick="closeModal()">Cancel</button></div></form>`)}
+  <div class="row"><button class="primary">${t('Save')}</button><button type="button" onclick="closeModal()">${t('Cancel')}</button></div></form>`)}
 async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.data.forms.find(x=>x.id===fid));const d=readForm(f,e.target);const err=validate(f,d);if(err)return toast(err);
   try{const r=await pfetch('PATCH',`/api/portal/${encodeURIComponent(PT.appId)}/forms/${fid}/records/${rid}`,{data:d});closeModal();
     toast(r.messages.length?r.messages.join(' · '):'Saved');await portalData()}catch(err){toast(err.message)}}
@@ -1341,7 +1347,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>
