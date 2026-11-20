@@ -153,6 +153,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let S={apps:[]};
 let API=location.protocol.startsWith('http'); // served by server.js → SQLite; opened as a file → browser storage
 let memOnly=false;
+// Builders can preview another version of an app (#41): /?env=staging|production&app=ID – read-only.
+const PREVIEW_ENV=['staging','production'].includes(new URLSearchParams(location.search).get('env'))?new URLSearchParams(location.search).get('env'):null;
+const appsUrl=()=>'api/apps'+(PREVIEW_ENV?'?env='+PREVIEW_ENV:'');
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
 const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[],region:a.region||null,translations:a.translations||null});
@@ -169,6 +172,7 @@ async function call(method,url,body){
   return j;
 }
 function save(){
+  if(PREVIEW_ENV){toast('This is a read-only preview – nothing is saved');return}
   if(!API){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!memOnly){memOnly=true;toast('Storage unavailable – data kept in memory only')}}return}
   const jobs=[];
   for(const id of Object.keys(synced))if(!S.apps.some(a=>a.id===id)){delete synced[id];jobs.push(()=>call('DELETE','api/apps/'+encodeURIComponent(id)))}
@@ -205,7 +209,8 @@ async function load(){
       if(ME.role==='portal'){document.getElementById('side').innerHTML='';return document.getElementById('main').innerHTML=`<div class="card" style="max-width:440px;margin:10vh auto">
         <b>This is a customer portal account.</b><p class="muted">Open your portal instead:</p>${ME.apps.map(id=>`<p><a href="/portal/${encodeURIComponent(id)}">Go to your portal</a></p>`).join('')||'<p class="muted">No portal is linked to this account.</p>'}
         <button onclick="logout()">Sign out</button></div>`}
-      try{S={apps:await call('GET','api/apps')};S.apps.forEach(snapshot)}catch(e){toast(e.message)}
+      try{S={apps:await call('GET',appsUrl())};S.apps.forEach(snapshot)}catch(e){toast(e.message)}
+      const pa=new URLSearchParams(location.search).get('app');if(PREVIEW_ENV&&pa&&S.apps.some(x=>x.id===pa)){V={appId:pa,sec:'forms',id:null,sel:null,sort:null,q:''};return openApp(pa)}
       render();await loadInbox();INBOX=null;return renderSide()} // fetch the approvals count for the sidebar
     API=false;toast('Server not reachable – using browser storage');
   }
@@ -260,7 +265,7 @@ function sampleApp(){
 /* ---------- sidebar ---------- */
 function renderSide(){
   const a=app();
-  let h=`<div class="brand"><i></i>AppForge</div>
+  let h=`<div class="brand"><i></i>AppForge</div>${PREVIEW_ENV?`<div class="card" role="status" style="padding:8px;border-color:var(--accent);background:var(--accent-soft)">Previewing <b>${PREVIEW_ENV}</b> – read-only. <a href="/">Back to the draft</a></div>`:''}
   <div class="nav"><a class="${!a&&V.sec==='home'?'on':''}" onclick="go({appId:null,sec:'home'})">${t('All apps')}</a>`;
   const b=canBuild(),add=(fn,txt)=>b?`<a class="muted" onclick="${fn}">${txt}</a>`:'';
   if(a){
@@ -932,7 +937,7 @@ async function refreshFromServer(force){
   if(!API||!ME)return;await chain;if(saveErr)return;
   const busy=document.getElementById('modal')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
   if(busy&&!force)return;
-  try{const apps=await call('GET','api/apps');
+  try{const apps=await call('GET',appsUrl());
     if(S.apps.some(x=>Object.keys(x.large||{}).length)){bigChanged();if(!busy&&!document.getElementById('modal'))render()}
     if(JSON.stringify(apps)===JSON.stringify(S.apps))return;
     S={apps};for(const k in synced)delete synced[k];S.apps.forEach(snapshot);if(!document.getElementById('modal'))render()}catch(e){}}
@@ -1347,7 +1352,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

@@ -281,6 +281,7 @@ function apOut(row, def) {
 // and the browser asks the server for pages, totals and groups instead (lib/query.js).
 function fullApp(row) {
   const app = { ...JSON.parse(row.definition), id: row.id, name: row.name, records: {}, large: {} };
+  if (row.publishing) { app.env = row.env || 'draft'; if (row.version) app.version = row.version; }
   const byId = new Map();
   for (const f of app.forms || []) app.records[f.id] = [];
   const big = q.formCounts.all(row.id).filter((c) => c.n > ctx.query.THRESHOLD && (app.forms || []).some((f) => f.id === c.form_id)).map((c) => c.form_id);
@@ -804,8 +805,9 @@ async function appsApi(req, res, parts, url, me) {
   const m = req.method;
   need(me.role !== 'portal', 'Portal accounts can only use the customer portal');
 
-  if (parts.length === 2 && m === 'GET') return send(res, 200, (canBuild(me) ? q.apps.all() : q.appsFor.all(me.id)).map((r) => ctx.perms.filterApp(fullApp(r), me)));
-  const row = appId && q.app.get(appId);
+  const preview = url.searchParams.get('env');   // builders: ?env=staging|production previews that version (#41)
+  if (parts.length === 2 && m === 'GET') return send(res, 200, (canBuild(me) ? q.apps.all() : q.appsFor.all(me.id)).map((r) => ctx.perms.filterApp(fullApp(ctx.liveRow(r, me, preview)), me)));
+  const draftRow = appId && q.app.get(appId), row = draftRow && ctx.liveRow(draftRow, me, preview);
   if (row) need(canSeeApp(me, appId), 'You do not have access to this app');
 
   if (parts.length === 3 && m === 'GET') { if (!row) throw new HttpError(404, 'App not found'); return send(res, 200, ctx.perms.filterApp(fullApp(row), me)); }
@@ -820,9 +822,9 @@ async function appsApi(req, res, parts, url, me) {
         need(canBuild(me), 'Only admins and developers can change app design');
         const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [], region = null, translations = null } = b.definition;
         def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates, region, translations };
-        if (row) migrateData(appId, JSON.parse(row.definition), def);
+        if (draftRow && !draftRow.publishing) migrateData(appId, JSON.parse(draftRow.definition), def);
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
-        auditDesign(appId, String(name || 'Untitled'), !row, me);
+        auditDesign(appId, String(name || 'Untitled'), !draftRow, me);
       } else if (!row) throw new HttpError(404, 'App not found');
       else def = JSON.parse(row.definition);
       const run = new WorkflowRun(appId, def, me);
@@ -839,6 +841,8 @@ async function appsApi(req, res, parts, url, me) {
           else need(p.create, `You can't add ${form.name} records`);
         }
         const data = cleanSync(form, ctx.perms.guardInput(p, r.data ?? {}, prevData), prevData);
+        // With publishing on, the draft and production may name fields differently: keep values this design doesn't know.
+        if (draftRow?.publishing && prevData) for (const k of Object.keys(prevData)) if (!(k in data) && !form.fields.some((f) => f.name === k)) data[k] = prevData[k];
         const rec = { id, createdAt: Number(r.createdAt) || Date.now(), updatedAt: r.updatedAt ?? null, createdBy: prev ? prev.created_by : me.id, data };
         q.upsertRec.run(id, appId, form.id, JSON.stringify(data), rec.createdAt, rec.updatedAt, me.id);
         if (!sameData(data, r.data)) run.changed.set(id, { rec, formId: form.id }); // let the browser see the cleaned version
@@ -870,7 +874,7 @@ async function appsApi(req, res, parts, url, me) {
   if (parts.length === 6 && sub === 'workflows' && parts[5] === 'run' && m === 'POST') {
     need(canBuild(me));
     if (!row) throw new HttpError(404, 'App not found');
-    const def = JSON.parse(row.definition), wf = (def.workflows || []).find((w) => w.id === parts[4]);
+    const def = JSON.parse(ctx.liveRow(draftRow, null).definition), wf = (def.workflows || []).find((w) => w.id === parts[4]);
     if (!wf || wf.event !== 'schedule' || !wf.schedule) throw new HttpError(404, 'Scheduled workflow not found');
     const r = wf.schedule.mode === 'date' ? runDateSchedule(appId, def, wf, 0, Date.now()) : runScheduled(appId, def, wf);
     return send(res, 200, r);
@@ -995,7 +999,7 @@ function schedulerTickInner() {
   const now = Date.now();
   try {
     for (const row of q.apps.all()) {
-      const def = JSON.parse(row.definition);
+      const def = JSON.parse(ctx.liveRow(row, null).definition);   // production when publishing is on (#41)
       for (const wf of def.workflows || []) {
         if (wf.event !== 'schedule' || wf.enabled === false || !wf.schedule) continue;
         try {
@@ -1025,7 +1029,7 @@ async function approvalsApi(req, res, parts, me) {
 
   if (parts[1] === 'approvals' && parts.length === 2 && m === 'GET') {
     const defs = new Map();
-    const appDef = (id) => { if (!defs.has(id)) { const r = q.app.get(id); defs.set(id, r && { name: r.name, ...JSON.parse(r.definition) }); } return defs.get(id); };
+    const appDef = (id) => { if (!defs.has(id)) { const r = ctx.liveRow(q.app.get(id), null); defs.set(id, r && { name: r.name, ...JSON.parse(r.definition) }); } return defs.get(id); };
     const names = Object.fromEntries(q.people.all().map((u) => [u.id, u.name]));
     const out = (row) => {
       const d = appDef(row.app_id) || {}, p = (d.approvals || []).find((x) => x.id === row.process_id), levels = approvalLevels(p);
@@ -1052,7 +1056,7 @@ async function approvalsApi(req, res, parts, me) {
       const row = q.approval.get(parts[2]);
       if (!row) throw new HttpError(404, 'Approval request not found');
       if (row.status !== 'pending') throw new HttpError(409, `Already ${row.status}`);
-      const def = JSON.parse(q.app.get(row.app_id).definition);
+      const def = JSON.parse(ctx.liveRow(q.app.get(row.app_id), null).definition);
       const p = (def.approvals || []).find((x) => x.id === row.process_id);
       if (!p) throw new HttpError(400, 'This approval process was deleted');
       const levels = approvalLevels(p);
@@ -1089,7 +1093,7 @@ async function approvalsApi(req, res, parts, me) {
 // A portal user sees only records they own: ones they created, or (owner = an email field) ones whose
 // email field matches their sign-in email. Lookup fields are never shown – they would expose other records.
 function portalOf(appId) {
-  const row = appId && q.app.get(appId);
+  const row = appId && ctx.liveRow(q.app.get(appId), null);   // the portal shows production (#41)
   const def = row && JSON.parse(row.definition), p = def?.portal;
   if (!p || !p.enabled) throw new HttpError(404, 'Portal not found');
   return { row, def, p };
@@ -1238,6 +1242,8 @@ ctx.ops = addModule(require('./lib/ops'));
 ctx.perms = addModule(require('./lib/permissions'));
 ctx.query = addModule(require('./lib/query'));
 ctx.pdf = addModule(require('./lib/pdf'));
+ctx.migrateData = migrateData;
+ctx.publishing = addModule(require('./lib/publishing'));
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------

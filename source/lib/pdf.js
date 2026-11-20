@@ -212,7 +212,7 @@ module.exports = function pdf(ctx) {
 
   // A record as a PDF. `me` null = system (workflow email attachments): the builder chose to send it.
   async function recordPdf(appId, formId, recordId, templateId, me) {
-    const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(appId); if (!row) throw new HttpError(404, 'App not found');
+    const row = ctx.liveRow(db.prepare('SELECT * FROM apps WHERE id = ?').get(appId), me); if (!row) throw new HttpError(404, 'App not found');
     const def = { ...JSON.parse(row.definition), id: row.id, name: row.name };
     const form = (def.forms || []).find((f) => f.id === formId || f.name === formId); if (!form) throw new HttpError(404, 'Form not found');
     const r = db.prepare('SELECT * FROM records WHERE id = ? AND app_id = ? AND form_id = ?').get(String(recordId), appId, form.id);
@@ -250,7 +250,7 @@ module.exports = function pdf(ctx) {
       return res.end(p.buffer), true;
     }
     // report table
-    const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(parts[2]); if (!row) throw new HttpError(404, 'App not found');
+    const row = ctx.liveRow(db.prepare('SELECT * FROM apps WHERE id = ?').get(parts[2]), me); if (!row) throw new HttpError(404, 'App not found');
     const def = { ...JSON.parse(row.definition), id: row.id, name: row.name };
     const form = (def.forms || []).find((f) => f.id === parts[4]); if (!form) throw new HttpError(404, 'Form not found');
     const b = await readBody(req);

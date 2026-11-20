@@ -252,7 +252,7 @@ module.exports = function query(ctx) {
     if (!['query', 'titles', 'bulk', 'clear'].includes(action)) return false;
     if (!me) throw new HttpError(401, 'Not signed in');
     need(me.role !== 'portal' && ctx.canSeeApp(me, parts[2]), 'You do not have access to this app');
-    const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(parts[2]);
+    const row = ctx.liveRow(db.prepare('SELECT * FROM apps WHERE id = ?').get(parts[2]), me, url.searchParams.get('env'));
     if (!row) throw new HttpError(404, 'App not found');
     const app = { ...JSON.parse(row.definition), id: row.id, name: row.name };
     const form = (app.forms || []).find((f) => f.id === parts[4] || f.name === parts[4]);

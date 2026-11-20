@@ -5,8 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test \"tests/**/*.test.js\"",
-    "test:quick": "node -e \"process.env.SKIP_AI=1;require('child_process').execSync('node --test tests/**/*.test.js',{stdio:'inherit',env:process.env})\""
+    "test": "node --test --test-concurrency=4 \"tests/**/*.test.js\"",
+    "test:quick": "node -e \"process.env.SKIP_AI=1;require('child_process').execSync('node --test --test-concurrency=4 tests/**/*.test.js',{stdio:'inherit',env:process.env})\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 41 |
+| VERIFIED | 42 |
 | BLOCKED (needs something outside this machine) | 0 |
-| IN PROGRESS / NOT STARTED | 9 |
+| IN PROGRESS / NOT STARTED | 8 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
-| Bugs found during the mission | 10 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout; composite field widgets inside <label> elements had their buttons clicked by any click in the field, e.g. finishing a signature cleared it – found and fixed before release; AI-generated apps failed to save when the model wrote web addresses without https://; a small model could drop a whole form when asked for a change) |
-| **Verified completion** | **41 / 50 = 82%** |
+| Bugs found during the mission | 11 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout; composite field widgets inside <label> elements had their buttons clicked by any click in the field, e.g. finishing a signature cleared it – found and fixed before release; AI-generated apps failed to save when the model wrote web addresses without https://; a small model could drop a whole form when asked for a change; the Publishing page showed a stale change count after editing – found and fixed before release) |
+| **Verified completion** | **42 / 50 = 84%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -49,7 +49,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | 38 | AI assistant and agents | NOT STARTED | | | | |
 | 39 | MCP access | NOT STARTED | | | | |
 | 40 | Native Android / iOS apps | NOT STARTED | | | | |
-| 41 | Staging / production publishing | NOT STARTED | | | | |
+| 41 | Staging / production publishing | VERIFIED | lib/publishing.js (new: draft/staging/production per app, testers, numbered versions, promote, roll back into the draft, change summaries, audit), server.js + lib/query.js + lib/pdf.js + lib/audit.js (every design read goes through liveRow: builders draft, testers staging, users/portal/schedules/approvals/emails production; data migrations only when publishing to production; values of fields the other version names differently are kept), public/publish-ui.js (new: Build → Publishing), appforge.html (read-only previews via ?env=) | tests/publishing.test.js (7: off by default, draft invisible to users, testers, workflows only after publishing, rename migrates data at publish with nothing lost before, roll back, portal, turning off) + tests/publishui.test.js (3 headless-browser tests incl. a read-only preview that refuses to save) | Pass | Limits: records are shared between versions (no separate test data per environment); large-form queries made while previewing use the draft design. |
 | 42 | Backup and restore | VERIFIED | lib/ops.js, public/admin.js, server.js | tests/ops.test.js (4 tests) + browser restore | Pass | – |
 | 43 | Monitoring, health, logs | VERIFIED | lib/log.js, lib/ops.js, public/admin.js | tests/ops.test.js (3 tests) + browser | Pass | – |
 | 44 | Production deployment | VERIFIED | lib/config.js, server.js (HTTPS with TLS 1.2+, HTTP→HTTPS redirect, TRUST_PROXY-aware client IP and HTTPS detection, production refuses plain HTTP on public addresses, clear startup errors, startup warnings), config/local.example.json, deploy/windows/*.ps1, deploy/linux/appforge.service + install.sh, deploy/nginx/appforge.conf, documentation/CONFIGURATION.md, documentation/DEPLOYMENT.md | tests/deploy.test.js (6 tests) + tests/ops.test.js (2) | Pass | Service scripts were syntax-checked and the Windows installer dry-run (-WhatIf); they were not installed on this PC (needs admin rights) and the systemd unit was not run on a Linux host. Certificate validation in the HTTPS test is skipped on this PC because Avast re-signs localhost TLS; all other HTTPS checks ran. |

@@ -78,7 +78,7 @@ module.exports = function audit(ctx) {
       if (!me) throw new HttpError(401, 'Not signed in');
       need(me.role !== 'portal' && ctx.canSeeApp(me, parts[2]), 'You do not have access to this app');
       const rows = db.prepare('SELECT * FROM record_history WHERE app_id = ? AND record_id = ? ORDER BY id DESC LIMIT 200').all(parts[2], parts[4]);
-      const def = JSON.parse(db.prepare('SELECT definition FROM apps WHERE id = ?').get(parts[2])?.definition || '{"forms":[]}');
+      const def = JSON.parse(ctx.liveRow?.(db.prepare('SELECT * FROM apps WHERE id = ?').get(parts[2]), me)?.definition || '{"forms":[]}');
       // Record-level permissions (#31): the record must be visible to this user; a deleted record's history only to builders/standard users.
       const cur = db.prepare('SELECT * FROM records WHERE id = ? AND app_id = ?').get(parts[4], parts[2]);
       if (ctx.canSeeRecordRow && !ctx.canBuild(me)) {
