@@ -28,18 +28,8 @@ module.exports = function integrations(ctx) {
       config TEXT NOT NULL, secret_enc TEXT, token_enc TEXT, last_error TEXT, created_by TEXT, created_at INTEGER NOT NULL, updated_at INTEGER, UNIQUE(app_id, name));
     CREATE TABLE IF NOT EXISTS oauth_states (state TEXT PRIMARY KEY, conn_id TEXT NOT NULL, user_id TEXT NOT NULL, verifier TEXT NOT NULL, created_at INTEGER NOT NULL);`);
 
-  // ---------- secrets at rest ----------
-  let KEY;
-  function key() {
-    if (KEY) return KEY;
-    if (process.env.SECRETS_KEY) { KEY = Buffer.from(process.env.SECRETS_KEY, 'base64'); if (KEY.length !== 32) throw new Error('SECRETS_KEY must be 32 bytes, base64-encoded'); return KEY; }
-    const file = path.join(ctx.dataDir, 'secret.key');
-    if (!fs.existsSync(file)) { fs.mkdirSync(ctx.dataDir, { recursive: true }); fs.writeFileSync(file, crypto.randomBytes(32).toString('base64'), { mode: 0o600, flag: 'wx' }); log.info('created the secrets key', { file }); }
-    KEY = Buffer.from(fs.readFileSync(file, 'utf8').trim(), 'base64');
-    return KEY;
-  }
-  const seal = (text) => { if (text == null || text === '') return null; const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key(), iv); const enc = Buffer.concat([c.update(String(text), 'utf8'), c.final()]); return ['v1', iv.toString('base64'), c.getAuthTag().toString('base64'), enc.toString('base64')].join(':'); };
-  const open = (s) => { if (!s) return null; const [v, iv, tag, enc] = s.split(':'); if (v !== 'v1') throw new Error('Unknown secret format'); const d = crypto.createDecipheriv('aes-256-gcm', key(), Buffer.from(iv, 'base64')); d.setAuthTag(Buffer.from(tag, 'base64')); return Buffer.concat([d.update(Buffer.from(enc, 'base64')), d.final()]).toString('utf8'); };
+  // ---------- secrets at rest (lib/secrets.js) ----------
+  const { seal, open } = ctx.secrets;
   const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
   const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
   const appRow = (id) => db.prepare('SELECT * FROM apps WHERE id = ?').get(id);

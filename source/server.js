@@ -227,7 +227,8 @@ function hashPassword(pw) {
   return salt.toString('hex') + ':' + crypto.scryptSync(pw, salt, 64).toString('hex');
 }
 function checkPassword(pw, stored) {
-  const [salt, hash] = stored.split(':');
+  const [salt, hash] = String(stored || '').split(':');
+  if (!salt || !/^[0-9a-f]{128}$/.test(hash || '')) return false;   // e.g. single-sign-on accounts have no password (#37)
   const got = crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 64);
   return crypto.timingSafeEqual(got, Buffer.from(hash, 'hex'));
 }
@@ -237,7 +238,7 @@ function validUser(b, partial) {
   if (!partial || 'name' in b) if (!String(b.name || '').trim()) throw new HttpError(400, 'Name is required');
   if (!partial || 'role' in b) if (!ROLES.includes(b.role)) throw new HttpError(400, 'Role must be admin, developer, user or portal');
 }
-const userOut = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, lang: u.lang || null, hasApiKey: !!u.api_key_hash, createdAt: u.created_at, apps: q.access.all(u.id).map((r) => r.app_id) });
+const userOut = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, lang: u.lang || null, twoFactor: !!ctx.auth2?.has2fa(u.id), hasApiKey: !!u.api_key_hash, createdAt: u.created_at, apps: q.access.all(u.id).map((r) => r.app_id) });
 
 function cookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, v.join('=')])); }
 function startSession(req, res, user) {
@@ -674,6 +675,7 @@ async function authApi(req, res, parts, me) {
     const u = q.userByEmail.get(String(b.email || '').trim());
     if (!u || !checkPassword(String(b.password || ''), u.password)) { loginFailed(key); audit('auth.login_failed', { target: String(b.email || '').slice(0, 120) }); throw new HttpError(401, 'Wrong email or password'); }
     failures.delete(key);
+    if (ctx.auth2?.needsSecondFactor(u)) return send(res, 200, ctx.auth2.ticket(u));   // #37: the code from their authenticator app comes next
     setActor(u); audit('auth.login', { target: u.email, via: 'password' });
     startSession(req, res, u);
     return send(res, 200, userOut(u));
@@ -1253,8 +1255,9 @@ const ctx = {
   version: VERSION, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, dbPath: DB_PATH, APP_URL, isEmpty,
   recOut, fullApp, withApproval, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
   currentUser, startSession, userOut, hashPassword, checkPassword, rateLimit, postWebhook, isPrivateIp, guardedLookup,
-  schedulerLastTick: () => schedulerLastTick, als, appUrl: APP_URL, fillTemplate,
+  schedulerLastTick: () => schedulerLastTick, als, appUrl: APP_URL, fillTemplate, setActor,
 };
+ctx.secrets = require("./lib/secrets")(DATA_DIR, log);   // shared encryption of secrets at rest (#33, #37)
 const modules = [];
 const addModule = (m) => { const mod = m(ctx); if (mod) modules.push(mod); return mod; };
 addModule(require('./lib/audit'));      // first: installs the record-history triggers
@@ -1267,7 +1270,8 @@ ctx.migrateData = migrateData;
 ctx.publishing = addModule(require('./lib/publishing'));
 addModule(require('./lib/mcp'));
 addModule(require('./lib/integrations'));
-addModule(require('./lib/notify'));   // after integrations: both add workflow actions
+addModule(require('./lib/notify'));
+addModule(require('./lib/auth2'));   // after integrations: both add workflow actions
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------

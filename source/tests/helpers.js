@@ -21,7 +21,9 @@ async function startOnce(env) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'appforge-test-'));
   const proc = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DB: path.join(dir, 'test.db'), DATA_DIR: path.join(dir, 'data'),
-      SMTP_HOST: '', OLLAMA_HOST: 'http://127.0.0.1:9', ALLOW_PRIVATE_WEBHOOKS: '', APPFORGE_CONFIG: path.join(dir, 'none.json'), ...env },
+      SMTP_HOST: '', OLLAMA_HOST: 'http://127.0.0.1:9', ALLOW_PRIVATE_WEBHOOKS: '', APPFORGE_CONFIG: path.join(dir, 'none.json'), ...env,
+      // passkeys need a host name, not an IP address: { APP_URL: 'localhost' } serves the app as http://localhost:<port>
+      ...(env.APP_URL === 'localhost' ? { APP_URL: `http://localhost:${port}` } : {}) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let errOut = '';
@@ -31,7 +33,7 @@ async function startOnce(env) {
     proc.stdout.on('data', (d) => { if (String(d).includes('running')) { clearTimeout(t); resolve(); } });
     proc.on('exit', (c) => { clearTimeout(t); reject(new Error(`server exited ${c}: ${errOut}`)); });
   });
-  const base = `http://127.0.0.1:${port}`;
+  const base = env.APP_URL === 'localhost' ? `http://localhost:${port}` : `http://127.0.0.1:${port}`;
   return {
     base, dir, port, proc, stderr: () => errOut,
     client: () => client(base),

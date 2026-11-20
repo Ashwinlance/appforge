@@ -58,6 +58,20 @@ Files are stored in `DATA_DIR/uploads` under random names, and backups include t
 
 Push works only over HTTPS (or on localhost). Push addresses must belong to a known browser push service (Google, Mozilla, Microsoft or Apple). `PUSH_ALLOW_ANY_HOST=true` lifts that, for local testing only.
 
+## Sign-in: single sign-on, two-step sign-in, passkeys (#37)
+
+| Setting | Default | What it does |
+|---|---|---|
+| `OIDC_ISSUER` | – | Your identity provider's issuer address, e.g. `https://accounts.google.com`, `https://login.microsoftonline.com/<tenant>/v2.0`, or an Okta / Keycloak realm. Turns on the "Sign in with …" button. |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | – | The OAuth client registered with the provider (the secret is **secret**). Redirect address to register: `APP_URL/api/sso/callback`. |
+| `OIDC_NAME` | `single sign-on` | Name on the button, e.g. `Google` or `Company login`. |
+| `OIDC_AUTO_CREATE` | `false` | `true` creates an account (role *user*, no apps) for people who sign in for the first time. Otherwise an admin adds them first, and they are matched by email. |
+| `OIDC_ALLOWED_DOMAINS` | – | Comma-separated email domains allowed through single sign-on, e.g. `example.com`. |
+
+- **Two-step sign-in** (authenticator app codes) and **passkeys** need no settings: each person turns them on in My account → Sign-in security.
+- **Passkeys work only on the address in `APP_URL`,** and only over HTTPS or on localhost. If you change your domain, people have to add their passkeys again.
+- **Lost phone:** admins can reset someone's two-step sign-in and passkeys from Users.
+
 ## Email
 
 | Setting | Default | What it does |

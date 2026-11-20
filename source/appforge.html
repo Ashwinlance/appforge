@@ -311,15 +311,17 @@ function renderAuth(setup){
       <label class="f"><span>${t('Password')}</span><input name="password" type="password" required minlength="${setup?8:1}" autocomplete="${setup?'new-password':'current-password'}"></label>
       <button class="primary" style="width:100%">${setup?'Create admin account':t('Sign in')}</button>
       ${setup?'':`<p class="muted"><a href="#" onclick="renderForgot(false);return false">${t('Forgot password?')}</a></p>`}
-      <p class="req" id="authErr"></p></form></div>`;
+      <p class="req" id="authErr"></p></form>${setup?'':'<div id="altLogin"></div>'}</div>`;
+  if(!setup)setTimeout(()=>window.altLogins?.());
 }
 async function authSubmit(e,setup){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-  try{ME=await call('POST',setup?'api/setup':'api/login',d);V={appId:null,sec:'home',id:null,sel:null,sort:null,q:''};await load()}
+  try{const r=await call('POST',setup?'api/setup':'api/login',d);if(r&&r.needs2fa)return render2fa(r.ticket);ME=r;V={appId:null,sec:'home',id:null,sel:null,sort:null,q:''};await load()}
   catch(err){document.getElementById('authErr').textContent=err.message}}
 async function logout(){await chain;try{await call('POST','api/logout')}catch(e){}ME=null;S={apps:[]};INBOX=null;PEOPLE=null;PENDING_N=0;USERS=null;for(const k in synced)delete synced[k];renderAuth(false)}
 function renderAccount(){
   return `<div class="top"><h1>${t('My account')}</h1></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
   <div class="card"><b>${esc(ME.name)}</b><div class="muted">${esc(ME.email)} · ${ME.role}</div><div style="margin-top:10px">${langPicker()}</div></div>
+  ${window.securityCard?securityCard():''}
   <div class="card"><b>${t('Change password')}</b><form onsubmit="changePw(event)" style="margin-top:10px">
     <label class="f"><span>${t('Current password')}</span><input type="password" name="current" required autocomplete="current-password"></label>
     <label class="f"><span>${t('New password')}</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
@@ -343,7 +345,7 @@ function renderUsers(){
   <div class="card tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>App access</th><th></th></tr></thead><tbody>
   ${USERS.map(u=>`<tr><td>${esc(u.name)}${u.id===ME.id?' <span class="muted">(you)</span>':''}</td><td>${esc(u.email)}</td><td>${u.role}</td>
     <td>${u.role==='user'||u.role==='portal'?(u.role==='portal'?'Portal: ':'')+(u.apps.map(id=>esc(S.apps.find(a=>a.id===id)?.name||'')).filter(Boolean).join(', ')||'<span class="muted">none</span>'):'<span class="muted">all apps</span>'}</td>
-    <td style="white-space:nowrap"><button class="sm" onclick="userModal('${u.id}')">Edit</button> ${u.id!==ME.id?`<button class="sm danger" onclick="delUser('${u.id}')">Delete</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+    <td style="white-space:nowrap"><button class="sm" onclick="userModal('${u.id}')">Edit</button>${u.twoFactor?` <button class="sm" onclick="reset2fa('${u.id}',${JSON.stringify(u.name).replace(/"/g,'&quot;')})">Reset 2FA</button>`:''} ${u.id!==ME.id?`<button class="sm danger" onclick="delUser('${u.id}')">Delete</button>`:''}</td></tr>`).join('')}</tbody></table></div>
   <div class="card" style="margin-top:14px"><b>Roles</b><ul class="muted" style="margin:6px 0 0;padding-left:18px">
     <li><b>Admin</b> – everything, including managing users.</li>
     <li><b>Developer</b> – builds and deletes apps: forms, reports, workflows, pages, and all data.</li>
@@ -1360,7 +1362,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script><script src="/static/security-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

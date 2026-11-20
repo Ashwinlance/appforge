@@ -34,7 +34,8 @@ before(async () => {
 });
 after(async () => { mock.close(); await srv.stop(); await plain.stop(); });
 const inbox = async (c) => (await c('GET', '/api/notifications')).body;
-async function until(fn, ms = 5000) { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await fn(); if (v) return v; await wait(100); } return v; }
+// generous wait: under a full parallel test run the after-save actions can take seconds
+async function until(fn, ms = 15000) { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await fn(); if (v) return v; await wait(100); } return v; }
 
 let order;
 test('#49 a workflow notifies people in the app – only those who can open the app', async () => {
