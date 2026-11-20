@@ -59,7 +59,7 @@ th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transf
 .kcard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;cursor:grab}
 .bar{height:22px;background:var(--accent);border-radius:4px}
 .kpi b{display:block;font-size:28px}
-.toast{position:fixed;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none;max-width:320px}
+.toast{position:fixed;right:16px;bottom:16px;z-index:60;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none;max-width:320px}
 .toast.on{opacity:1}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}
@@ -160,7 +160,7 @@ const PREVIEW_ENV=['staging','production'].includes(new URLSearchParams(location
 const appsUrl=()=>'api/apps'+(PREVIEW_ENV?'?env='+PREVIEW_ENV:'');
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
-const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[],region:a.region||null,translations:a.translations||null,agents:a.agents||[],payments:a.payments||[]});
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[],region:a.region||null,translations:a.translations||null,agents:a.agents||[],payments:a.payments||[],tests:a.tests||[],testsBeforePublish:!!a.testsBeforePublish});
 const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
 function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
 let chain=Promise.resolve(),saveErr=false;
@@ -1367,7 +1367,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script><script src="/static/security-ui.js"></script><script src="/static/assistant-ui.js"></script><script src="/static/payments-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script><script src="/static/security-ui.js"></script><script src="/static/assistant-ui.js"></script><script src="/static/payments-ui.js"></script><script src="/static/apptests-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

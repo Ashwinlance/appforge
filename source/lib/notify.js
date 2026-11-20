@@ -69,7 +69,7 @@ module.exports = function notify(ctx) {
     if (!ids.length) return 0;
     const now = Date.now(), made = [];
     for (const u of ids) made.push(db.prepare('INSERT INTO notifications (user_id, app_id, title, body, link, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(u, appId, String(title).slice(0, 200), String(body || '').slice(0, 2000), link ? JSON.stringify(link) : null, now).lastInsertRowid);
-    if (push) setImmediate(() => {
+    if (push && !ctx.quiet) setImmediate(() => {   // ctx.quiet: app tests (#50) run without pushing
       const still = made.filter((id) => db.prepare('SELECT 1 FROM notifications WHERE id = ?').get(id));
       if (!still.length) return;
       const users = db.prepare(`SELECT DISTINCT user_id FROM notifications WHERE id IN (${still.map(() => '?').join(',')})`).all(...still).map((r) => r.user_id);

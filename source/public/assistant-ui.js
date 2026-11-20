@@ -7,8 +7,8 @@
   const CHATS = {};   // appId → [{role, content, steps?, pending?}]
   let OPEN = false, BUSY = false;
   const st = document.createElement('style');
-  st.textContent = `#aiBtn{position:fixed;right:16px;bottom:16px;z-index:40;border-radius:999px;padding:10px 16px;box-shadow:var(--shadow);background:var(--accent);color:#fff;border:0}
-#aiPanel{position:fixed;right:16px;bottom:16px;z-index:41;width:min(400px,calc(100vw - 32px));height:min(560px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+  st.textContent = `#aiBtn{position:fixed;right:16px;bottom:16px;z-index:4;border-radius:999px;padding:10px 16px;box-shadow:var(--shadow);background:var(--accent);color:#fff;border:0}
+#aiPanel{position:fixed;right:16px;bottom:16px;z-index:4;width:min(400px,calc(100vw - 32px));height:min(560px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.18)}
 #aiPanel header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 #aiMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 .aim{max-width:88%;padding:8px 10px;border-radius:10px;word-wrap:break-word;line-height:1.4}

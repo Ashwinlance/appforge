@@ -57,7 +57,7 @@ module.exports = function publishing(ctx) {
       for (const [id, x] of b) if (!a.has(id)) out.push(`New ${label} “${x.name}”`); else if (JSON.stringify(a.get(id)) !== JSON.stringify(x)) out.push(`${label[0].toUpperCase() + label.slice(1)} “${x.name}” changed`);
       for (const [id, x] of a) if (!b.has(id)) out.push(`${label[0].toUpperCase() + label.slice(1)} “${x.name}” removed`);
     }
-    for (const k of ['portal', 'permissions', 'functions', 'region', 'translations', 'agents', 'payments']) if (JSON.stringify(from[k] ?? null) !== JSON.stringify(to[k] ?? null)) out.push(`${k[0].toUpperCase() + k.slice(1)} settings changed`);
+    for (const k of ['portal', 'permissions', 'functions', 'region', 'translations', 'agents', 'payments', 'tests', 'testsBeforePublish']) if (JSON.stringify(from[k] ?? null) !== JSON.stringify(to[k] ?? null)) out.push(`${k[0].toUpperCase() + k.slice(1)} settings changed`);
     if ((from.name || '') !== (to.name || '')) out.push(`App renamed to “${to.name}”`);
     return out;
   }
@@ -111,6 +111,11 @@ module.exports = function publishing(ctx) {
       if (!['staging', 'production'].includes(env)) throw new HttpError(400, 'Publish to "staging" or "production"');
       let def = defOf(row), name = row.name, from = 'draft';
       if (b.versionId) { const v = db.prepare('SELECT * FROM app_versions WHERE id = ? AND app_id = ?').get(String(b.versionId), appId); if (!v) throw new HttpError(404, 'Version not found'); def = { ...JSON.parse(v.definition), name: v.name }; name = v.name; from = `version ${v.version}`; }
+      // #50: when the app asks for it, its tests must pass on the design going to production
+      if (env === 'production' && def.testsBeforePublish && ctx.appTests) {
+        const r = ctx.appTests.runAll({ ...def, id: appId, name }, me);
+        if (r.failed) throw new HttpError(409, `${r.failed} of ${r.ran} app test${r.ran === 1 ? '' : 's'} failed, so this wasn’t published: ${r.results.filter((x) => !x.ok).map((x) => `“${x.name}” – ${x.failures[0]}`).join('; ').slice(0, 600)}`);
+      }
       const out = ctx.tx(() => {
         const prev = latest(appId, 'production');
         if (env === 'production' && prev) ctx.migrateData(appId, JSON.parse(prev.definition), def);   // the data follows the design now

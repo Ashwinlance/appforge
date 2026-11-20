@@ -843,9 +843,13 @@ async function appsApi(req, res, parts, url, me) {
       let def;
       if (b.definition) {
         need(canBuild(me), 'Only admins and developers can change app design');
-        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [], region = null, translations = null, agents = [], payments = [] } = b.definition;
+        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [], region = null, translations = null, agents = [], payments = [], tests = [], testsBeforePublish = false } = b.definition;
         def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates, region, translations, agents: Array.isArray(agents) ? agents.filter((g) => g && typeof g.id === 'string').slice(0, 50).map((g) => ({ id: g.id, name: String(g.name || 'Agent').slice(0, 100), instructions: String(g.instructions || '').slice(0, 8000), tools: g.tools === 'write' ? 'write' : 'read' })) : [],
-          payments: Array.isArray(payments) ? payments.filter((g) => g && typeof g.id === 'string').slice(0, 50).map((g) => ({ id: g.id, name: String(g.name || '').slice(0, 100) || 'Payment', formId: String(g.formId || '').slice(0, 100), provider: g.provider === 'razorpay' ? 'razorpay' : 'stripe', amountField: String(g.amountField || '').slice(0, 100), currency: String(g.currency || '').slice(0, 3).toUpperCase(), description: String(g.description || '').slice(0, 500), statusField: String(g.statusField || '').slice(0, 100), linkField: String(g.linkField || '').slice(0, 100) })) : [] };
+          payments: Array.isArray(payments) ? payments.filter((g) => g && typeof g.id === 'string').slice(0, 50).map((g) => ({ id: g.id, name: String(g.name || '').slice(0, 100) || 'Payment', formId: String(g.formId || '').slice(0, 100), provider: g.provider === 'razorpay' ? 'razorpay' : 'stripe', amountField: String(g.amountField || '').slice(0, 100), currency: String(g.currency || '').slice(0, 3).toUpperCase(), description: String(g.description || '').slice(0, 500), statusField: String(g.statusField || '').slice(0, 100), linkField: String(g.linkField || '').slice(0, 100) })) : [],
+          // #50: app tests – plain data (field values and expectations), size-limited
+          tests: Array.isArray(tests) ? tests.filter((t) => t && typeof t.id === 'string' && JSON.stringify(t).length <= 20000).slice(0, 200).map((t) => ({ id: t.id, name: String(t.name || 'Test').slice(0, 200), formId: String(t.formId || ''), event: t.event === 'edit' ? 'edit' : 'create',
+            start: t.start && typeof t.start === 'object' && !Array.isArray(t.start) ? t.start : {}, input: t.input && typeof t.input === 'object' && !Array.isArray(t.input) ? t.input : {}, expect: t.expect && typeof t.expect === 'object' && !Array.isArray(t.expect) ? t.expect : {} })) : [],
+          testsBeforePublish: testsBeforePublish === true };
         if (draftRow && !draftRow.publishing) migrateData(appId, JSON.parse(draftRow.definition), def);
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !draftRow, me);
@@ -1274,7 +1278,8 @@ addModule(require('./lib/integrations'));
 addModule(require('./lib/notify'));
 addModule(require('./lib/auth2'));   // after integrations: both add workflow actions
 addModule(require('./lib/assistant'));
-addModule(require('./lib/payments'));   // after notify: adds a workflow action and uses ctx.notify   // after mcp (uses its tools) and notify (adds workflow actions)
+addModule(require('./lib/payments'));
+addModule(require('./lib/apptests'));   // #50: runs the app's own tests; publishing can require them   // after notify: adds a workflow action and uses ctx.notify   // after mcp (uses its tools) and notify (adds workflow actions)
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------
