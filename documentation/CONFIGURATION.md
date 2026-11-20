@@ -48,6 +48,16 @@ Set `APPFORGE_CONFIG` to use a different settings file. Relative paths (`DB`, `D
 
 Files are stored in `DATA_DIR/uploads` under random names, and backups include them. A file's type is worked out from its contents, not its name. Images are shown in the page; every other file downloads as an attachment, with a sandboxing Content-Security-Policy.
 
+## Notifications: push and SMS (#49)
+
+| Setting | Default | What it does |
+|---|---|---|
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | generated into `DATA_DIR/vapid.json` | Web Push keys. The private key is **secret**. Changing the keys signs everyone out of push, and they must turn it on again. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SMS_FROM` | – | Twilio account, auth token (**secret**) and sending number. Without them, the Send SMS action only logs messages (admins: `GET /api/admin/sms`). |
+| `SMS_PER_HOUR` | `100` | Most SMS one app may send in an hour. |
+
+Push works only over HTTPS (or on localhost). Push addresses must belong to a known browser push service (Google, Mozilla, Microsoft or Apple). `PUSH_ALLOW_ANY_HOST=true` lifts that, for local testing only.
+
 ## Email
 
 | Setting | Default | What it does |

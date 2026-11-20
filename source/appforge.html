@@ -91,6 +91,8 @@ th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transf
   body.print-modal .modal .card{max-height:none;height:auto;border:0;width:100%}body.print-modal .modal button,body.print-modal .modal select{display:none}
   body:not(.print-modal) .modal{display:none}
 }
+.ntrow{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer}.ntrow:hover{background:var(--accent-soft)}.ntrow.unread b{color:var(--ink)}
+.ntdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--accent);margin-right:6px;vertical-align:middle}
 code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
   .builder{grid-template-columns:1fr}main{padding:16px}}
@@ -211,7 +213,7 @@ async function load(){
         <button onclick="logout()">Sign out</button></div>`}
       try{S={apps:await call('GET',appsUrl())};S.apps.forEach(snapshot)}catch(e){toast(e.message)}
       const pa=new URLSearchParams(location.search).get('app');if(PREVIEW_ENV&&pa&&S.apps.some(x=>x.id===pa)){V={appId:pa,sec:'forms',id:null,sel:null,sort:null,q:''};return openApp(pa)}
-      render();await loadInbox();INBOX=null;return renderSide()} // fetch the approvals count for the sidebar
+      render();document.dispatchEvent(new Event('af:loaded'));await loadInbox();INBOX=null;return renderSide()} // fetch the approvals count for the sidebar
     API=false;toast('Server not reachable – using browser storage');
   }
   try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.apps)S=x}catch(e){}
@@ -990,7 +992,7 @@ function wfDraw(){const a=app(),f=form(a,WF.formId);const fo=(sel)=>`<option val
 // Action-list editor shared by workflows and approval processes. P is the JS path of the list (e.g. 'WF.actions').
 function actEd(P,list,redraw,fo,a,f){
   return list.map((ac,i)=>`<div class="card" style="margin:8px 0;padding:10px"><div class="row"><select style="width:auto" onchange="${P}[${i}]={type:this.value};${redraw}()">
-    ${[['alert','Show message'],['set','Set field value'],['create','Create record in form'],['script','Run script'],...(API?[['email','Send email'],['webhook','Call webhook (POST)'],...(window.connActionTypes||[])]:[])].map(([k,v])=>`<option value="${k}" ${k===ac.type?'selected':''}>${v}</option>`).join('')}</select>
+    ${[['alert','Show message'],['set','Set field value'],['create','Create record in form'],['script','Run script'],...(API?[['email','Send email'],['webhook','Call webhook (POST)'],...(window.connActionTypes||[]),...(window.notifyActionTypes||[])]:[])].map(([k,v])=>`<option value="${k}" ${k===ac.type?'selected':''}>${v}</option>`).join('')}</select>
     <button class="sm danger" onclick="${P}.splice(${i},1);${redraw}()">Remove</button></div>
     <div style="margin-top:8px">${
       ac.type==='alert'?`<input placeholder="Message" value="${esc(ac.message)}" onchange="${P}[${i}].message=this.value">`:
@@ -1002,6 +1004,7 @@ function actEd(P,list,redraw,fo,a,f){
         <textarea style="margin-top:6px" placeholder="Message. Use {{Field_name}} for values, {{link}} for the app link." onchange="${P}[${i}].body=this.value">${esc(ac.body)}</textarea>
         <small class="muted">Recipients: addresses, <code>$Field</code> for an email field of the record, <code>@creator</code> for who created it. Placeholders: ${f?f.fields.map(x=>`<code>{{${esc(x.name)}}}</code>`).join(' '):''} <code>{{link}}</code></small>${window.attachPdfSelect?attachPdfSelect(P,i,ac,a,f):''}`:
       window.connActionEd&&['slack','teams','api'].includes(ac.type)?connActionEd(P,i,ac,redraw,f):
+      window.notifyActionEd&&['notify','sms'].includes(ac.type)?notifyActionEd(P,i,ac,redraw,f):
       ac.type==='webhook'?`<input type="url" placeholder="https://example.com/hook" value="${esc(ac.url)}" onchange="${P}[${i}].url=this.value">
         <small class="muted">Sends <code>{event, app, form, workflow, record:{id,data}, at}</code> as JSON after the record is saved. 5-second timeout; results appear in Recent runs. Addresses on this machine or a private network are blocked (set <code>ALLOW_PRIVATE_WEBHOOKS=true</code> on the server to allow them).</small>`:
       `${API?`<label class="row" style="margin-bottom:6px"><input type="checkbox" ${ac.after?'checked':''} onchange="${P}[${i}].after=this.checked"> Run after the record is saved <span class="muted">(can call external services with <code>http.get/post</code>)</span></label>`:''}
@@ -1357,7 +1360,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

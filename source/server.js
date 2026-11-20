@@ -456,6 +456,11 @@ function resolveRecipients(spec, form, rec) {
 }
 // Approval emails: approvers when a step is waiting for them, the requester when it's decided.
 function approvalEmails(appId, def, p, form, rec, { level, status, requestedBy, comment, decidedBy }) {
+  // In-app + push notifications (#49) – independent of the email setting
+  if (form && rec) {
+    if (status === 'pending') ctx.notify?.({ userIds: approvalLevels(p)[level] || [], appId, title: `Approval needed: ${p.name}`, body: `${form.name}: ${recordSummary(def, form, rec).split('\n').slice(0, 3).join(' · ')}`, link: { page: 'inbox' } });
+    else ctx.notify?.({ userIds: [requestedBy], appId, title: `${p.name}: ${status}`, body: `Your request in ${form.name} was ${status}${decidedBy ? ` by ${decidedBy}` : ''}.${comment ? ' “' + comment + '”' : ''}`, link: { appId, formId: form.id, recordId: rec.id } });
+  }
   if (p.notify === false || !form || !rec) return;
   const appName = q.app.get(appId)?.name || 'AppForge', footer = `Sent by ${appName} (AppForge)`;
   const summary = recordSummary(def, form, rec);
@@ -1262,6 +1267,7 @@ ctx.migrateData = migrateData;
 ctx.publishing = addModule(require('./lib/publishing'));
 addModule(require('./lib/mcp'));
 addModule(require('./lib/integrations'));
+addModule(require('./lib/notify'));   // after integrations: both add workflow actions
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------

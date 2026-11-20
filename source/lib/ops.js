@@ -157,7 +157,7 @@ module.exports = function ops(ctx) {
     if (parts.length === 1 && parts[0] === 'health' && req.method === 'GET') {
       const h = health(); send(res, h.status === 'down' ? 503 : 200, h); return true;
     }
-    if (parts[0] !== 'api' || parts[1] !== 'admin') return false;
+    if (parts[0] !== 'api' || parts[1] !== 'admin' || !['system', 'logs', 'backups'].includes(parts[2])) return false;   // other /api/admin/… pages belong to other modules
     if (!me) throw new HttpError(401, 'Not signed in');
     need(me.role === 'admin', 'Only admins can see system settings');
     const [, , what, name, action] = parts, m = req.method;
