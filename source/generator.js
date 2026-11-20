@@ -6,15 +6,26 @@
 //
 // Providers (env AI_PROVIDER):
 //   ollama (default) – a local model through Ollama. OLLAMA_HOST (default http://127.0.0.1:11434),
-//                      OLLAMA_MODEL (default qwen2.5:3b – ~20-80s on a 4 GB GPU, uneven designs; gemma4 designs
-//                      better apps but takes ~3 min). If the default isn't installed, the dialog picks the smallest model.
+//                      OLLAMA_MODEL (default: the first installed of PREFERRED below – qwen3-4b-instruct is
+//                      Qwen3-4B-Instruct-2507 from Hugging Face, installed by deploy/ollama/install-model.*; it fits a
+//                      4 GB GPU). Without any of those, the smallest installed model is used.
 //                      Free, private, runs on this computer. Users can pick any installed model in the dialog.
 //   anthropic        – Claude through the Anthropic API; needs ANTHROPIC_API_KEY.
 const crypto = require('node:crypto');
 
 const PROVIDER = (process.env.AI_PROVIDER || 'ollama').toLowerCase();
 const OLLAMA_HOST = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/+$/, '').replace(/^(?!https?:\/\/)/, 'http://');
-const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
+// Recommended local models, best first (all fit a 4 GB GPU). OLLAMA_MODEL overrides the choice.
+const PREFERRED = ['qwen3-4b-instruct', 'hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M', 'qwen2.5:3b'];
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || PREFERRED[0];
+// The model to use when the person doesn't pick one: OLLAMA_MODEL if set and installed, else the best installed one.
+const pickDefault = (models) => {
+  const has = (n) => models.some((m) => m.name === n || m.name === n + ':latest');
+  const full = (n) => models.find((m) => m.name === n || m.name === n + ':latest')?.name;
+  if (process.env.OLLAMA_MODEL && has(process.env.OLLAMA_MODEL)) return full(process.env.OLLAMA_MODEL);
+  for (const n of PREFERRED) if (has(n)) return full(n);
+  return models[0]?.name || OLLAMA_MODEL;
+};
 const CLAUDE_MODEL = 'claude-opus-5-5';
 const MODEL = PROVIDER === 'anthropic' ? CLAUDE_MODEL : OLLAMA_MODEL;
 
@@ -123,7 +134,25 @@ function buildMessages(prompt, previous) {
 }
 
 async function generateSpec(prompt, previous, model) {
-  return PROVIDER === 'anthropic' ? generateWithClaude(prompt, previous) : generateWithOllama(prompt, previous, model || OLLAMA_MODEL);
+  const spec = PROVIDER === 'anthropic' ? await generateWithClaude(prompt, previous) : await generateWithOllama(prompt, previous, model || OLLAMA_MODEL);
+  return previous ? restoreDropped(spec, previous, prompt) : spec;
+}
+
+// When changing an app, forms the person didn't ask to remove must survive. Small models sometimes leave one
+// out of the updated spec; it is put back from the previous version with its reports, workflows and samples.
+const lc = (s) => String(s || '').trim().toLowerCase();
+function droppedForms(spec, previous, prompt) {
+  const now = new Set((spec.forms || []).map((f) => lc(f.name)));
+  const removing = /\b(remove|delete|drop|get rid of|without)\b/i.test(prompt);
+  return (previous.spec.forms || []).filter((f) => !now.has(lc(f.name)) && !(removing && lc(prompt).includes(lc(f.name).replace(/s$/, ''))));
+}
+function restoreDropped(spec, previous, prompt) {
+  const gone = droppedForms(spec, previous, prompt); if (!gone.length) return spec;
+  const names = new Set(gone.map((f) => lc(f.name))), from = previous.spec, mine = (x) => names.has(lc(x.form));
+  return { ...spec, forms: [...(spec.forms || []), ...gone],
+    reports: [...(spec.reports || []), ...(from.reports || []).filter(mine)],
+    workflows: [...(spec.workflows || []), ...(from.workflows || []).filter(mine)],
+    sampleRecords: [...(spec.sampleRecords || []), ...(from.sampleRecords || []).filter(mine)] };
 }
 
 // ---------- Ollama (local) ----------
@@ -245,7 +274,8 @@ async function generateWithOllama(prompt, previous, model) {
     ...buildMessages(prompt, previous),
   ];
   let { spec, text, tokens } = await ollamaSpec(base, model);
-  let issues = critique(spec), reviews = 0;
+  const keep = (sp) => (previous ? droppedForms(sp, previous, prompt).map((f) => `keep the form "${f.name}" from the current app – the change did not ask to remove it`) : []);
+  let issues = [...keep(spec), ...critique(spec)], reviews = 0;
   while (issues.length && reviews < OLLAMA_MAX_REVIEWS) {
     const spent = Date.now() - started;
     if (spent + spent / (reviews + 1) > OLLAMA_REVIEW_BUDGET_MS) break; // the next round would likely go over budget
@@ -256,7 +286,7 @@ async function generateWithOllama(prompt, previous, model) {
     try { next = await ollamaSpec([...base, { role: 'assistant', content: text }, { role: 'user', content: ask }], model); }
     catch { break; } // a failed review round keeps the answer we already have
     tokens += next.tokens;
-    const nextIssues = critique(next.spec);
+    const nextIssues = [...keep(next.spec), ...critique(next.spec)];
     if (nextIssues.length <= issues.length) ({ spec, text } = next), issues = nextIssues; // keep whichever is better
   }
   lastStats = { provider: 'ollama', model, reviews, openIssues: issues.length, seconds: Math.round((Date.now() - started) / 1000), outputTokens: tokens };
@@ -304,6 +334,8 @@ async function generateWithClaude(prompt, previous) {
 const newId = () => crypto.randomBytes(4).toString('hex');
 const ident = (s) => String(s || 'field').replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// Models often write "www.acme.com"; the server only accepts http(s)/mailto links, so add https:// or drop it.
+const webAddress = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; if (/^(https?:\/\/|mailto:)/i.test(s)) return s; return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? 'https://' + s : ''; };
 
 function buildApp(spec, computeFormulas) {
   const notes = [];
@@ -384,6 +416,8 @@ function buildApp(spec, computeFormulas) {
       data[f.name] = NUMERIC.includes(f.type) ? (value === '' || Number.isNaN(Number(value)) ? '' : Number(value))
         : f.type === 'checkbox' ? /^(true|yes|1)$/i.test(value)
         : f.type === 'multiselect' ? value.split(/[;,]/).map((v) => v.trim()).filter((v) => f.options.includes(v))
+        : f.type === 'url' ? webAddress(value)
+        : f.type === 'email' ? (/^\S+@\S+\.\S+$/.test(String(value).trim()) ? String(value).trim() : '')
         : value;
     }
     for (const f of form.fields) if (f.default && data[f.name] == null && f.type !== 'lookup') data[f.name] = NUMERIC.includes(f.type) ? Number(f.default) : f.default;
@@ -394,6 +428,15 @@ function buildApp(spec, computeFormulas) {
     const hit = (records[f.lookupForm] || []).find((r) => same(r.data[title], value));
     if (hit) rec.data[f.name] = hit.id;
   }
+  // The server refuses a record without its mandatory values, which would stop the whole app from saving – so a
+  // sample record the model left incomplete is skipped (with a note) instead.
+  const incomplete = new Set();
+  for (const [fid, list] of Object.entries(records)) records[fid] = list.filter((r) => {
+    const miss = r._form.fields.find((f) => f.required && f.type !== 'formula' && (r.data[f.name] == null || r.data[f.name] === '' || (Array.isArray(r.data[f.name]) && !r.data[f.name].length)));
+    if (miss) incomplete.add(`${r._form.name} (no ${miss.label})`);
+    return !miss;
+  });
+  if (incomplete.size) notes.push(`Skipped sample records with a missing mandatory value: ${[...incomplete].join(', ')}`);
   for (const list of Object.values(records)) for (const r of list) { computeFormulas(r._form, r.data); delete r._form; }
   for (const f of forms) delete f._spec;
 
@@ -447,8 +490,8 @@ async function listModels() {
     const models = (t.models || []).filter((m) => !/embed/i.test(m.name) && !/bert/i.test(m.details?.family || ''))
       .map((m) => ({ name: m.name, sizeGB: Math.round(m.size / 1e8) / 10, params: m.details?.parameter_size || '' }))
       .sort((a, b) => a.sizeGB - b.sizeGB);
-    return { provider: PROVIDER, default: OLLAMA_MODEL, models, running: true };
+    return { provider: PROVIDER, default: pickDefault(models), models, running: true };
   } catch { return { provider: PROVIDER, default: OLLAMA_MODEL, models: [], running: false }; }
 }
 
-module.exports = { generateSpec, buildApp, listModels, GeneratorError, MODEL, PROVIDER, stats: () => lastStats };
+module.exports = { generateSpec, buildApp, listModels, GeneratorError, MODEL, PROVIDER, stats: () => lastStats, restoreDropped };

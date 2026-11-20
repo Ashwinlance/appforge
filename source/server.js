@@ -1171,6 +1171,9 @@ async function generateApi(req, res, parts, me) {
     if (b.model) {
       if (!models.some((x) => x.name === b.model)) throw new HttpError(400, `The model "${String(b.model).slice(0, 80)}" isn't installed in Ollama.`);
       model = b.model;
+    } else {
+      model = (await generator.listModels()).default;      // the best installed model (generator.js PREFERRED)
+      if (!models.some((x) => x.name === model)) throw new HttpError(503, 'No AI model is installed in Ollama. Run deploy/ollama/install-model (see documentation/AI_SETUP.md).');
     }
   }
   genUse.set(me.id, [...recent, now]);

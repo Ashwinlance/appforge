@@ -64,7 +64,7 @@ Files are stored in `DATA_DIR/uploads` under random names, and backups include t
 |---|---|---|
 | `AI_PROVIDER` | `ollama` | `ollama` (local model, nothing leaves the machine) or `anthropic` (Claude API). |
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server. |
-| `OLLAMA_MODEL` | `qwen2.5:3b` | Default local model (can also be picked in the generator). |
+| `OLLAMA_MODEL` | best installed of `qwen3-4b-instruct`, `qwen2.5:3b` | Default local model (people can also pick any installed model in the generator). Install the recommended one with `deploy/ollama/install-model.ps1` / `.sh`. See [AI_SETUP.md](AI_SETUP.md). |
 | `ANTHROPIC_API_KEY` | – | Needed for `AI_PROVIDER=anthropic`. **Secret.** |
 
 ## Scripts, webhooks and integrations

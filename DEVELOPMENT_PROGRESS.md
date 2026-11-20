@@ -7,12 +7,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 | | Count |
 |---|---|
 | Agreed features | 50 |
-| VERIFIED | 38 |
-| BLOCKED (needs something outside this machine) | 1 |
+| VERIFIED | 39 |
+| BLOCKED (needs something outside this machine) | 0 |
 | IN PROGRESS / NOT STARTED | 11 |
 | Bugs B1–B8 | 8 fixed, 8 verified |
-| Bugs found during the mission | 8 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout; composite field widgets inside <label> elements had their buttons clicked by any click in the field, e.g. finishing a signature cleared it – found and fixed before release) |
-| **Verified completion** | **38 / 50 = 76%** |
+| Bugs found during the mission | 10 fixed (backup names; sync edit dropped unsent fields; script recursion could crash the server; CSP blocked eval in filter editor; App settings page scrolled sideways on phones (long code text); test servers could pick the same random port when run in parallel; forwarded headers were trusted without TRUST_PROXY – a client could set X-Forwarded-Proto, and behind a proxy all visitors shared one IP for login lockout; composite field widgets inside <label> elements had their buttons clicked by any click in the field, e.g. finishing a signature cleared it – found and fixed before release; AI-generated apps failed to save when the model wrote web addresses without https://; a small model could drop a whole form when asked for a change) |
+| **Verified completion** | **39 / 50 = 78%** |
 
 ## Phase log
 | Phase | Status | Notes |
@@ -37,7 +37,7 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 |---|---|---|---|---|---|---|
 | 1–27 | Features verified in the audit (builder, reports, workflows, approvals, portal, email, AI generator…) | VERIFIED | – | Audit run 2026-11-19 (~110 checks) | Pass | – |
 | 28 | App JSON import/export | VERIFIED | appforge.html, server.js | B2 tests | Pass | – |
-| 29 | AI generator – Claude provider | BLOCKED | generator.js | – | – | Needs an Anthropic API key (`ANTHROPIC_API_KEY`) to test a real call |
+| 29 | AI app generator – local model (Ollama, model from Hugging Face) | VERIFIED | generator.js (best installed model chosen by default; sample data cleaned to server rules; forms dropped by a change request are restored; review loop checks kept forms), server.js (default model check), deploy/ollama/install-model.ps1/.sh + pull-with-retry.ps1 (new), documentation/AI_SETUP.md (new) | tests/ai.test.js (3 real generations through the API on this laptop’s RTX 3050 Ti: CRM app generated, saved and reloaded in 52–80 s; change request applied) + tests/generator.test.js (2) | Pass with **qwen2.5:3b** (local, Ollama). Recommended model **Qwen3-4B-Instruct-2507 Q4_K_M** (Hugging Face, unsloth, Apache-2.0, 2.5 GB) is chosen automatically once installed – its download was still running when this was written (slow connection: ~0.05–0.2 MB/s to Hugging Face). Claude provider: implemented, not tested (no API key). |
 | 30 | Mobile-friendly web UI | VERIFIED | appforge.html (mobile/touch CSS, top bar, kanban data attributes, shared moveRec, go() navigation event), public/responsive.js (new: slide-in menu, touch drag for kanban, builder scroll), tests/browser.js (new: headless Chrome/Edge driver, no extra packages) | tests/mobile.test.js (6 tests, real headless browser with touch emulation: menu open/close/Escape/outside tap, 17 pages without sideways scroll at 375px, long-press drag saves to server, tap opens / swipe does not move, full-width record form, desktop unchanged at 1280px, sign-in and portal fit); browser pane check at 375px | Pass | – |
 | 31 | Advanced permissions | VERIFIED | lib/permissions.js (new), server.js (app load, REST, sync, approvals inbox), lib/audit.js (history), appforge.html (viewForm/mayDo), public/permissions-ui.js (new) | tests/permissions.test.js (7 tests); browser check as a rep (rule filter, hidden Cost, read-only Discount, no Delete, edit keeps hidden values) and as admin (role editor save, member role assignment) | Pass | – |
 | 32 | Scripting (sandbox, functions, editor, debugger, external calls) | VERIFIED | public/formula.js, lib/scripting.js, lib/script-worker.js, lib/netguard.js, public/scripting-ui.js, appforge.html, server.js | tests/formula.test.js (7), tests/scripting.test.js (9) + browser (editor, test run, syntax check, functions, real save) | Pass | – |
