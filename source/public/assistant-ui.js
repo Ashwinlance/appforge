@@ -59,7 +59,7 @@
     const r = await ask({ confirm: { tool: m.pending.tool, args: m.pending.args } }, appId);
     m.pending.done = r.reply; msgs.push({ role: 'assistant', content: r.reply, steps: r.steps });
     if (r.result) document.dispatchEvent(new CustomEvent('af:changed', { detail: { appId } }));
-    paint(); if (r.result && typeof refreshFromServer === 'function') refreshFromServer();
+    paint(); if (r.result && typeof refreshFromServer === 'function') refreshFromServer(true);
   };
   window.aiCancel = (i) => { const m = CHATS[V.appId]?.[i]; if (m?.pending) { m.pending.done = t('Cancelled – nothing was changed.'); paint(); } };
   document.addEventListener('af:go', paint);

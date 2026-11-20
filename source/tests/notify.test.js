@@ -109,10 +109,12 @@ test('#49 SMS through Twilio’s API (mocked), logged when not set up, and rate-
   const runs = (await S.admin('GET', `/api/apps/${S.appId}/workflow-runs?limit=50`)).body;
   assert.ok(runs.some((r) => !r.ok && /no valid phone number/.test(r.detail)));
   assert.ok(runs.some((r) => r.ok && /SMS sent to 1 number/.test(r.detail)));
-  // 3 an hour: after two more, the next is refused
-  for (let i = 0; i < 3; i++) await S.user('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Qty: 1, Phone: '+919000000001' } });
+  // 3 an hour: of three more sent at the same moment, two go out and one is refused (the limit holds under concurrency)
+  await Promise.all([0, 1, 2].map(() => S.user('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Qty: 1, Phone: '+919000000001' } })));
   const limited = await until(async () => (await S.admin('GET', `/api/apps/${S.appId}/workflow-runs?limit=50`)).body.find((r) => /limit of 3 SMS an hour/.test(r.detail)));
   assert.ok(limited);
+  await wait(300);
+  assert.equal(sms.length, 3, 'never more than 3 sent in the hour');
   // a server without Twilio settings only logs
   const s = plainSeed;
   const def = (await s.admin('GET', `/api/apps/${s.appId}`)).body; delete def.records; delete def.large;

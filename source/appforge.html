@@ -160,7 +160,7 @@ const PREVIEW_ENV=['staging','production'].includes(new URLSearchParams(location
 const appsUrl=()=>'api/apps'+(PREVIEW_ENV?'?env='+PREVIEW_ENV:'');
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
-const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[],region:a.region||null,translations:a.translations||null,agents:a.agents||[]});
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[],region:a.region||null,translations:a.translations||null,agents:a.agents||[],payments:a.payments||[]});
 const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
 function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
 let chain=Promise.resolve(),saveErr=false;
@@ -496,7 +496,7 @@ function setProp(k,v){const [f,x]=curField();if(k==='options')v=v.split('\n').ma
 // record.X, create-record mappings), schedules, approvals, dashboard widgets and portal settings.
 // Returns true if anything referred to the field.
 function renameFieldRefs(a,f,from,to){
-  const parts=()=>JSON.stringify([f.fields,a.reports,a.workflows,a.approvals,a.pages,a.portal,a.templates]),before=parts();
+  const parts=()=>JSON.stringify([f.fields,a.reports,a.workflows,a.approvals,a.pages,a.portal,a.templates,a.payments]),before=parts();
   const word=new RegExp(`(?<![\\w.$])${from}(?![\\w])`,'g'),dollar=new RegExp(`\\$${from}(?![\\w])`,'g');
   const swap=n=>n===from?to:n,tpl=s=>s==null?s:String(s).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,k)=>k===from?`{{${to}}}`:m);
   const conds=c=>{const x=condsOf(c);if(x)x.rules.forEach(r=>r.field=swap(r.field));return x};
@@ -506,6 +506,8 @@ function renameFieldRefs(a,f,from,to){
       if(ac.type==='email'){ac.to=ac.to==null?ac.to:String(ac.to).replace(dollar,()=>'$'+to);ac.subject=tpl(ac.subject);ac.body=tpl(ac.body)}
       if(ac.type==='script'&&ac.code)ac.code=ac.code.replace(new RegExp(`\\brecord\\.${from}\\b`,'g'),'record.'+to);
       if(ac.type==='create'&&ac.map)ac.map=ac.map.replace(dollar,()=>'$'+to);                       // values taken from this record
+      if(ac.type==='ai'){ac.field=swap(ac.field);ac.prompt=tpl(ac.prompt)}
+      if(ac.type==='agent'){ac.save_to=swap(ac.save_to);ac.task=tpl(ac.task)}
     }
     if(ac.type==='create'&&ac.formId===f.id&&ac.map)                                                   // fields set on this form
       ac.map=ac.map.split('\n').map(l=>{const i=l.indexOf('=');return i>0&&l.slice(0,i).trim()===from?`${to} = ${l.slice(i+1).trim()}`:l}).join('\n');
@@ -518,6 +520,7 @@ function renameFieldRefs(a,f,from,to){
   for(const p of a.approvals||[]){const own=p.formId===f.id;if(own&&p.cond)p.cond.field=swap(p.cond.field);acts(p.onApprove,own);acts(p.onReject,own)}
   for(const pg of a.pages||[])for(const w of pg.widgets||[])if(w.type==='kpi'&&w.formId===f.id){w.aggField=swap(w.aggField);if(w.filters)w.filters=conds(w.filters);if(w.compare)w.compare.dateField=swap(w.compare.dateField)}
   for(const t of a.templates||[])if(t.formId===f.id){t.title=tpl(t.title);t.body=tpl(t.body)}
+  for(const p of a.payments||[])if(p.formId===f.id){for(const k of ['amountField','statusField','linkField'])if(p[k])p[k]=swap(p[k]);p.description=tpl(p.description)}
   for(const pf of a.portal?.forms||[])if(pf.formId===f.id){pf.owner=swap(pf.owner);if(pf.fields)pf.fields=pf.fields.map(swap);if(pf.readonly)pf.readonly=pf.readonly.map(swap)}
   return parts()!==before;
 }
@@ -994,7 +997,7 @@ function wfDraw(){const a=app(),f=form(a,WF.formId);const fo=(sel)=>`<option val
 // Action-list editor shared by workflows and approval processes. P is the JS path of the list (e.g. 'WF.actions').
 function actEd(P,list,redraw,fo,a,f){
   return list.map((ac,i)=>`<div class="card" style="margin:8px 0;padding:10px"><div class="row"><select style="width:auto" onchange="${P}[${i}]={type:this.value};${redraw}()">
-    ${[['alert','Show message'],['set','Set field value'],['create','Create record in form'],['script','Run script'],...(API?[['email','Send email'],['webhook','Call webhook (POST)'],...(window.connActionTypes||[]),...(window.notifyActionTypes||[]),...(window.aiActionTypes||[])]:[])].map(([k,v])=>`<option value="${k}" ${k===ac.type?'selected':''}>${v}</option>`).join('')}</select>
+    ${[['alert','Show message'],['set','Set field value'],['create','Create record in form'],['script','Run script'],...(API?[['email','Send email'],['webhook','Call webhook (POST)'],...(window.connActionTypes||[]),...(window.notifyActionTypes||[]),...(window.aiActionTypes||[]),...(window.payActionTypes||[])]:[])].map(([k,v])=>`<option value="${k}" ${k===ac.type?'selected':''}>${v}</option>`).join('')}</select>
     <button class="sm danger" onclick="${P}.splice(${i},1);${redraw}()">Remove</button></div>
     <div style="margin-top:8px">${
       ac.type==='alert'?`<input placeholder="Message" value="${esc(ac.message)}" onchange="${P}[${i}].message=this.value">`:
@@ -1008,6 +1011,7 @@ function actEd(P,list,redraw,fo,a,f){
       window.connActionEd&&['slack','teams','api'].includes(ac.type)?connActionEd(P,i,ac,redraw,f):
       window.notifyActionEd&&['notify','sms'].includes(ac.type)?notifyActionEd(P,i,ac,redraw,f):
       window.aiActionEd&&['ai','agent'].includes(ac.type)?aiActionEd(P,i,ac,redraw,f):
+      window.payActionEd&&ac.type==='payment_link'?payActionEd(P,i,ac,redraw,f):
       ac.type==='webhook'?`<input type="url" placeholder="https://example.com/hook" value="${esc(ac.url)}" onchange="${P}[${i}].url=this.value">
         <small class="muted">Sends <code>{event, app, form, workflow, record:{id,data}, at}</code> as JSON after the record is saved. 5-second timeout; results appear in Recent runs. Addresses on this machine or a private network are blocked (set <code>ALLOW_PRIVATE_WEBHOOKS=true</code> on the server to allow them).</small>`:
       `${API?`<label class="row" style="margin-bottom:6px"><input type="checkbox" ${ac.after?'checked':''} onchange="${P}[${i}].after=this.checked"> Run after the record is saved <span class="muted">(can call external services with <code>http.get/post</code>)</span></label>`:''}
@@ -1363,7 +1367,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script><script src="/static/security-ui.js"></script><script src="/static/assistant-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script><script src="/static/security-ui.js"></script><script src="/static/assistant-ui.js"></script><script src="/static/payments-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

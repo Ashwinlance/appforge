@@ -54,6 +54,10 @@ Files are stored in `DATA_DIR/uploads` under random names, and backups include t
 |---|---|---|
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | generated into `DATA_DIR/vapid.json` | Web Push keys. The private key is **secret**. Changing the keys signs everyone out of push, and they must turn it on again. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SMS_FROM` | – | Twilio account, auth token (**secret**) and sending number. Without them, the Send SMS action only logs messages (admins: `GET /api/admin/sms`). |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | – | Stripe secret key and webhook signing secret (**secrets**) for payments (#48). See `PAYMENTS.md`. |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | – | Razorpay key and secrets (**secrets**) for payments. |
+| `PAYMENTS_ALLOW_LIVE` | `false` | `true` allows live payment keys (real money). Test keys always work. |
+| `AI_TIMEOUT_MS` | `300000` | How long the AI assistant, agents and AI steps wait for the local model. |
 | `SMS_PER_HOUR` | `100` | Most SMS one app may send in an hour. |
 
 Push works only over HTTPS (or on localhost). Push addresses must belong to a known browser push service (Google, Mozilla, Microsoft or Apple). `PUSH_ALLOW_ANY_HOST=true` lifts that, for local testing only.

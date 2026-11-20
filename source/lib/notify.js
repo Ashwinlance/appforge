@@ -88,9 +88,13 @@ module.exports = function notify(ctx) {
     if (!sid || !token || !from) { db.prepare('INSERT INTO sms_log (app_id, to_addr, body, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(appId, to, text, 'logged', 'SMS is not set up (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, SMS_FROM), so it was only logged', Date.now()); return 'logged'; }
     const base = (process.env.SMS_API_BASE || 'https://api.twilio.com').replace(/\/+$/, '');
     const form = `To=${encodeURIComponent(to)}&From=${encodeURIComponent(from)}&Body=${encodeURIComponent(text)}`;
-    const r = await request('POST', `${base}/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, { body: form, headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64') }, timeoutMs: 15000 });
+    // Count this message before sending: messages sent at the same moment must not all pass the hourly limit.
+    const row = db.prepare('INSERT INTO sms_log (app_id, to_addr, body, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(appId, to, text, 'sending', null, Date.now()).lastInsertRowid;
+    let r;
+    try { r = await request('POST', `${base}/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, { body: form, headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64') }, timeoutMs: 15000 }); }
+    catch (e) { db.prepare("UPDATE sms_log SET status = 'failed', error = ? WHERE id = ?").run(String(e.code || e.message).slice(0, 300), row); throw e; }
     const ok = r.status >= 200 && r.status < 300;
-    db.prepare('INSERT INTO sms_log (app_id, to_addr, body, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(appId, to, text, ok ? 'sent' : 'failed', ok ? null : `HTTP ${r.status}${r.body?.message ? ': ' + r.body.message : ''}`, Date.now());
+    db.prepare('UPDATE sms_log SET status = ?, error = ? WHERE id = ?').run(ok ? 'sent' : 'failed', ok ? null : `HTTP ${r.status}${r.body?.message ? ': ' + r.body.message : ''}`, row);
     if (!ok) throw new Error(`SMS to ${to} failed (HTTP ${r.status})`);
     return 'sent';
   }

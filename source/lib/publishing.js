@@ -57,7 +57,7 @@ module.exports = function publishing(ctx) {
       for (const [id, x] of b) if (!a.has(id)) out.push(`New ${label} “${x.name}”`); else if (JSON.stringify(a.get(id)) !== JSON.stringify(x)) out.push(`${label[0].toUpperCase() + label.slice(1)} “${x.name}” changed`);
       for (const [id, x] of a) if (!b.has(id)) out.push(`${label[0].toUpperCase() + label.slice(1)} “${x.name}” removed`);
     }
-    for (const k of ['portal', 'permissions', 'functions', 'region', 'translations', 'agents']) if (JSON.stringify(from[k] ?? null) !== JSON.stringify(to[k] ?? null)) out.push(`${k[0].toUpperCase() + k.slice(1)} settings changed`);
+    for (const k of ['portal', 'permissions', 'functions', 'region', 'translations', 'agents', 'payments']) if (JSON.stringify(from[k] ?? null) !== JSON.stringify(to[k] ?? null)) out.push(`${k[0].toUpperCase() + k.slice(1)} settings changed`);
     if ((from.name || '') !== (to.name || '')) out.push(`App renamed to “${to.name}”`);
     return out;
   }
