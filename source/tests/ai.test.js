@@ -11,6 +11,7 @@ const PREFERRED = ['qwen3-4b-instruct', 'hf.co/unsloth/Qwen3-4B-Instruct-2507-GG
 let expected = null;
 let srv, S, why = null;
 before(async () => {
+  if (process.env.SKIP_AI) { why = "SKIP_AI is set (real generations take minutes)"; return; }
   try {
     const t = await fetch(HOST + '/api/tags', { signal: AbortSignal.timeout(3000) }).then((r) => r.json());
     const names = (t.models || []).map((m) => m.name.replace(/:latest$/, ''));

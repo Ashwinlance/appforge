@@ -370,7 +370,7 @@ const htmlWrap = (bodyHtml, footer) => `<div style="font-family:system-ui,-apple
 const linkify = (s) => htmlEsc(s).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
 
 // Queues one email per valid, distinct recipient (inside the caller's transaction when there is one).
-function queueEmail({ appId = null, kind, to, subject, text, footer = 'Sent by AppForge' }) {
+function queueEmail({ appId = null, kind, to, subject, text, footer = 'Sent by AppForge', attach = null }) {
   const list = [...new Set([].concat(to).map((x) => String(x || '').trim().toLowerCase()).filter((x) => EMAIL_RE.test(x)))];
   if (!list.length) return 0;
   if (list.length > MAX_RECIPIENTS) throw new Error(`Too many recipients (${list.length}); the limit is ${MAX_RECIPIENTS}`);
@@ -378,7 +378,10 @@ function queueEmail({ appId = null, kind, to, subject, text, footer = 'Sent by A
     throw new Error(`This app reached its limit of ${APP_EMAILS_PER_HOUR} emails per hour`);
   const subj = String(subject || '(no subject)').replace(/[\r\n]+/g, ' ').slice(0, 250), now = Date.now();
   const html = htmlWrap(linkify(text), footer);
-  for (const addr of list) q.insertEmail.run(appId, kind, addr, subj, String(text), html, now, now);
+  for (const addr of list) {
+    const info = q.insertEmail.run(appId, kind, addr, subj, String(text), html, now, now);
+    if (attach) db.prepare('UPDATE emails SET attach = ? WHERE id = ?').run(JSON.stringify(attach), info.lastInsertRowid);   // e.g. a record PDF (#46)
+  }
   return list.length;
 }
 let mailBusy = false;
@@ -391,7 +394,14 @@ async function processMail() {
       try { t = mailer(); } catch (err) { q.markEmail.run('failed', 'Mail sender could not load: ' + err.message, e.attempts, e.next_try_at, null, e.id); continue; }
       if (!t) { q.markEmail.run('logged', 'Email isn\'t set up on this server (no SMTP_HOST), so it was logged instead of sent', e.attempts, e.next_try_at, null, e.id); continue; }
       try {
-        await t.sendMail({ from: MAIL.from, to: e.to_addr, subject: e.subject, text: e.text, html: e.html || undefined });
+        // Attachments are made when sending (a record PDF shows the record as it is now). If one can't be made –
+        // e.g. the record was deleted – the email still goes, with a line saying so.
+        let attachments, text = e.text, html = e.html;
+        if (e.attach) {
+          try { attachments = await ctx.emailAttachments(e.app_id, JSON.parse(e.attach)); }
+          catch (err) { text += `\n\n(The PDF attachment could not be created: ${err.message})`; html = null; }
+        }
+        await t.sendMail({ from: MAIL.from, to: e.to_addr, subject: e.subject, text, html: html || undefined, attachments });
         q.markEmail.run('sent', null, e.attempts + 1, e.next_try_at, Date.now(), e.id);
         if (e.kind === 'reset') q.redactEmail.run(e.id); // don't keep a working reset link in the log
       } catch (err) {
@@ -554,7 +564,8 @@ class WorkflowRun {
             if (!to.length) throw new Error(`No valid email address in "${ac.to || ''}" for this record`);
             const appName = this.appName(), ctx = { def: this.def, form, rec, appName };
             const n = queueEmail({ appId: this.appId, kind: 'workflow', to, footer: `Sent by ${appName} (AppForge) – workflow "${wf.name}"`,
-              subject: fillTemplate(ac.subject, ctx), text: fillTemplate(ac.body, ctx) });
+              subject: fillTemplate(ac.subject, ctx), text: fillTemplate(ac.body, ctx),
+              attach: ac.attachPdf && rec.id ? [{ kind: 'record-pdf', formId: form.id, recordId: rec.id, template: ac.attachPdf }] : null });
             notes.push(`email queued to ${n} recipient(s)`);
           }
         }
@@ -798,8 +809,8 @@ async function appsApi(req, res, parts, url, me) {
       let def;
       if (b.definition) {
         need(canBuild(me), 'Only admins and developers can change app design');
-        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null } = b.definition;
-        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions };
+        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [] } = b.definition;
+        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates };
         if (row) migrateData(appId, JSON.parse(row.definition), def);
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !row, me);
@@ -1217,6 +1228,7 @@ ctx.scripting = addModule(require('./lib/scripting'));
 ctx.ops = addModule(require('./lib/ops'));
 ctx.perms = addModule(require('./lib/permissions'));
 ctx.query = addModule(require('./lib/query'));
+ctx.pdf = addModule(require('./lib/pdf'));
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------

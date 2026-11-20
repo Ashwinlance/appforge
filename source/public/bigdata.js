@@ -93,7 +93,7 @@
     else body = bigTable(a, f, r);
     return `<div class="top"><h1>${esc(r.name)}</h1>
       <input style="max-width:220px" placeholder="Search…" aria-label="Search records" value="${esc(V.q)}" oninput="bigSearch(this)">
-      <button onclick="exportCSV('${r.id}')">Export CSV</button>${mayDo(a, f.id, null, 'create') ? `<button onclick="importCSV('${f.id}')">Import CSV</button>` : ''}
+      <button onclick="exportCSV('${r.id}')">Export CSV</button>${window.reportActions ? reportActions(a, r) : ''}${mayDo(a, f.id, null, 'create') ? `<button onclick="importCSV('${f.id}')">Import CSV</button>` : ''}
       ${canBuild() ? `<button onclick="reportModal('${r.id}')">Edit report</button><button class="danger" onclick="delReport('${r.id}')">Delete</button>` : ''}
       ${mayDo(a, f.id, null, 'create') ? `<button class="primary" onclick="recordModal('${f.id}')">+ Add record</button>` : ''}</div>
       ${saved ? `<p class="muted" style="margin:-8px 0 10px">Showing records where ${esc(saved)}</p>` : ''}${quickBar(a, f, r)}${body}`;

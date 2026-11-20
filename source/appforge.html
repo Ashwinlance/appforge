@@ -82,6 +82,15 @@ th{cursor:pointer;user-select:none;font-size:12px;color:var(--muted);text-transf
 .tlbar{position:absolute;top:6px;height:18px;border:0;border-radius:4px;padding:0;min-height:0;cursor:pointer}
 .mapbox{height:460px}
 @media (max-width:600px){.calday{min-height:64px;padding:2px}.calchip{font-size:10px;padding:1px 3px}.tllabel{width:110px}.mapbox{height:340px}}
+/* printing (#46): reports print without the app around them; a record prints just its dialog */
+@media print{
+  aside,.mbar,.scrim,.toast,main .top button,main .top input,main .top select,main .top~.row,main .top~p.muted,main>.card.tablewrap>table:not(.pivot) tr>:last-child{display:none!important}
+  .app{display:block}main{padding:0}body{background:#fff;color:#000}.card{box-shadow:none;border-color:#ccc}
+  .kanban{flex-wrap:wrap;overflow:visible}.tablewrap{overflow:visible}
+  body.print-modal .app{display:none}body.print-modal .modal{position:static;background:none;padding:0;display:block}
+  body.print-modal .modal .card{max-height:none;height:auto;border:0;width:100%}body.print-modal .modal button,body.print-modal .modal select{display:none}
+  body:not(.print-modal) .modal{display:none}
+}
 code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
   .builder{grid-template-columns:1fr}main{padding:16px}}
@@ -146,7 +155,7 @@ let API=location.protocol.startsWith('http'); // served by server.js → SQLite;
 let memOnly=false;
 /* Server sync: keep a snapshot of what the server has, send only the differences. */
 const synced={}; // appId -> {def:string, recs:Map(id -> json)}
-const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null});
+const defStr=a=>JSON.stringify({name:a.name,forms:a.forms,reports:a.reports,workflows:a.workflows,pages:a.pages,approvals:a.approvals||[],portal:a.portal||null,functions:a.functions||[],permissions:a.permissions||null,templates:a.templates||[]});
 const recStr=(fid,r)=>JSON.stringify({formId:fid,createdAt:r.createdAt,updatedAt:r.updatedAt,data:r.data});
 function snapshot(a){const recs=new Map();for(const [fid,list] of Object.entries(a.records||{}))for(const r of list)recs.set(r.id,recStr(fid,r));synced[a.id]={def:defStr(a),recs}}
 let chain=Promise.resolve(),saveErr=false;
@@ -474,7 +483,7 @@ function setProp(k,v){const [f,x]=curField();if(k==='options')v=v.split('\n').ma
 // record.X, create-record mappings), schedules, approvals, dashboard widgets and portal settings.
 // Returns true if anything referred to the field.
 function renameFieldRefs(a,f,from,to){
-  const parts=()=>JSON.stringify([f.fields,a.reports,a.workflows,a.approvals,a.pages,a.portal]),before=parts();
+  const parts=()=>JSON.stringify([f.fields,a.reports,a.workflows,a.approvals,a.pages,a.portal,a.templates]),before=parts();
   const word=new RegExp(`(?<![\\w.$])${from}(?![\\w])`,'g'),dollar=new RegExp(`\\$${from}(?![\\w])`,'g');
   const swap=n=>n===from?to:n,tpl=s=>s==null?s:String(s).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,k)=>k===from?`{{${to}}}`:m);
   const conds=c=>{const x=condsOf(c);if(x)x.rules.forEach(r=>r.field=swap(r.field));return x};
@@ -495,6 +504,7 @@ function renameFieldRefs(a,f,from,to){
     if(own){if(w.cond)w.cond.field=swap(w.cond.field);if(w.schedule)w.schedule.field=swap(w.schedule.field)}acts(w.actions,own)}
   for(const p of a.approvals||[]){const own=p.formId===f.id;if(own&&p.cond)p.cond.field=swap(p.cond.field);acts(p.onApprove,own);acts(p.onReject,own)}
   for(const pg of a.pages||[])for(const w of pg.widgets||[])if(w.type==='kpi'&&w.formId===f.id){w.aggField=swap(w.aggField);if(w.filters)w.filters=conds(w.filters);if(w.compare)w.compare.dateField=swap(w.compare.dateField)}
+  for(const t of a.templates||[])if(t.formId===f.id){t.title=tpl(t.title);t.body=tpl(t.body)}
   for(const pf of a.portal?.forms||[])if(pf.formId===f.id){pf.owner=swap(pf.owner);if(pf.fields)pf.fields=pf.fields.map(swap);if(pf.readonly)pf.readonly=pf.readonly.map(swap)}
   return parts()!==before;
 }
@@ -507,7 +517,7 @@ function delForm(){const a=app(),f=form(a,V.id);if(!confirm('Delete form "'+f.na
   if(isBig(a,f.id))return bigClear(a,f.id).then(()=>{delete a.large[f.id];dropForm(a,f)}).catch(e=>toast(e.message));
   dropForm(a,f)}
 function dropForm(a,f){
-  a.forms=a.forms.filter(x=>x!==f);delete a.records[f.id];a.reports=a.reports.filter(r=>r.formId!==f.id);a.workflows=a.workflows.filter(w=>w.formId!==f.id);
+  a.forms=a.forms.filter(x=>x!==f);a.templates=(a.templates||[]).filter(t=>t.formId!==f.id);delete a.records[f.id];a.reports=a.reports.filter(r=>r.formId!==f.id);a.workflows=a.workflows.filter(w=>w.formId!==f.id);
   a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.formId!==f.id&&(!w.reportId||a.reports.some(r=>r.id===w.reportId))));save();go({id:null,sel:null})}
 
 /* ---------- record helpers ---------- */
@@ -770,7 +780,7 @@ function renderReport(){
   const saved=describeConds(a,f,r.filters||r.filter);
   return `<div class="top"><h1>${esc(r.name)}</h1>
     <input style="max-width:220px" placeholder="Search…" value="${esc(V.q)}" oninput="V.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('main .top input');s.focus();s.setSelectionRange(99,99)},250)">
-    <button onclick="exportCSV('${r.id}')">Export CSV</button>${mayDo(a,f.id,null,'create')?`<button onclick="importCSV('${f.id}')">Import CSV</button>`:''}
+    <button onclick="exportCSV('${r.id}')">Export CSV</button>${window.reportActions?reportActions(a,r):''}${mayDo(a,f.id,null,'create')?`<button onclick="importCSV('${f.id}')">Import CSV</button>`:''}
     ${canBuild()?`<button onclick="reportModal('${r.id}')">Edit report</button><button class="danger" onclick="delReport('${r.id}')">Delete</button>`:''}
     ${mayDo(a,f.id,null,'create')?`<button class="primary" onclick="recordModal('${f.id}')">+ Add record</button>`:''}</div>
     ${saved?`<p class="muted" style="margin:-8px 0 10px">Showing records where ${esc(saved)}</p>`:''}${quickBar(a,f,r)}${body}`;
@@ -857,7 +867,7 @@ function saveReport(){const a=app(),d=RP;if(!d.name)return toast('Name the repor
 function delReport(id){if(!confirm('Delete this report? Records are kept.'))return;const a=app();a.reports=a.reports.filter(r=>r.id!==id);a.pages.forEach(p=>p.widgets=p.widgets.filter(w=>w.reportId!==id));save();go({sec:'forms',id:null})}
 function recordModal(formId,recId){const a=app(),f=form(a,formId);const rc=recId&&(isBig(a,formId)?bigRecord(formId,recId):a.records[formId].find(r=>r.id===recId));
   const ro=rc?!mayDo(a,formId,rc,'edit'):!mayDo(a,formId,null,'create');
-  modal(`<div class="row"><h3 style="flex:1">${ro?'':rc?'Edit ':'Add '}${esc(f.name)} record</h3>${rc&&API?`<button class="sm" onclick="showHistory('${formId}','${recId}')">History</button>`:''}</div>`+formHTML(a,f,rc?rc.data:{},recId,ro))}
+  modal(`<div class="row"><h3 style="flex:1">${ro?'':rc?'Edit ':'Add '}${esc(f.name)} record</h3>${rc&&window.recordActions?recordActions(a,formId,recId):''}${rc&&API?`<button class="sm" onclick="showHistory('${formId}','${recId}')">History</button>`:''}</div>`+formHTML(a,f,rc?rc.data:{},recId,ro))}
 // Record history (#36): who changed what, newest first.
 async function showHistory(formId,recId){const a=app(),f=form(a,formId);
   let h;try{h=await call('GET',`api/apps/${a.id}/records/${recId}/history`)}catch(e){return toast(e.message)}
@@ -979,7 +989,7 @@ function actEd(P,list,redraw,fo,a,f){
       ac.type==='email'?`<input placeholder="To: name@example.com, $Email_field, @creator" value="${esc(ac.to)}" onchange="${P}[${i}].to=this.value">
         <input style="margin-top:6px" placeholder="Subject, e.g. New order from {{Customer}}" value="${esc(ac.subject)}" onchange="${P}[${i}].subject=this.value">
         <textarea style="margin-top:6px" placeholder="Message. Use {{Field_name}} for values, {{link}} for the app link." onchange="${P}[${i}].body=this.value">${esc(ac.body)}</textarea>
-        <small class="muted">Recipients: addresses, <code>$Field</code> for an email field of the record, <code>@creator</code> for who created it. Placeholders: ${f?f.fields.map(x=>`<code>{{${esc(x.name)}}}</code>`).join(' '):''} <code>{{link}}</code></small>`:
+        <small class="muted">Recipients: addresses, <code>$Field</code> for an email field of the record, <code>@creator</code> for who created it. Placeholders: ${f?f.fields.map(x=>`<code>{{${esc(x.name)}}}</code>`).join(' '):''} <code>{{link}}</code></small>${window.attachPdfSelect?attachPdfSelect(P,i,ac,a,f):''}`:
       ac.type==='webhook'?`<input type="url" placeholder="https://example.com/hook" value="${esc(ac.url)}" onchange="${P}[${i}].url=this.value">
         <small class="muted">Sends <code>{event, app, form, workflow, record:{id,data}, at}</code> as JSON after the record is saved. 5-second timeout; results appear in Recent runs. Addresses on this machine or a private network are blocked (set <code>ALLOW_PRIVATE_WEBHOOKS=true</code> on the server to allow them).</small>`:
       `${API?`<label class="row" style="margin-bottom:6px"><input type="checkbox" ${ac.after?'checked':''} onchange="${P}[${i}].after=this.checked"> Run after the record is saved <span class="muted">(can call external services with <code>http.get/post</code>)</span></label>`:''}
@@ -1331,7 +1341,7 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
 <script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script>
+<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>
