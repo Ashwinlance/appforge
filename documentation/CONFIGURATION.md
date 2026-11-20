@@ -73,6 +73,7 @@ Files are stored in `DATA_DIR/uploads` under random names, and backups include t
 |---|---|---|
 | `SCRIPT_TIMEOUT_MS` | `1000` | CPU time limit for a before-save script. |
 | `SCRIPT_ASYNC_TIMEOUT_MS` | `30000` | Time limit for an after-save script, including its HTTP calls. |
+| `SECRETS_KEY` | file `DATA_DIR/secret.key` | 32 random bytes, base64. Encrypts connection secrets and OAuth tokens (#33). **Secret.** Keep a copy apart from the database backups, which don't include it. |
 | `ALLOW_PRIVATE_WEBHOOKS` | `false` | `true` lets webhooks and scripts call private/internal addresses (localhost, 10.x, 192.168.x…). Off by default to prevent server-side request forgery. |
 
 ## Secrets checklist

@@ -426,6 +426,13 @@ function fieldText(def, f, v) {
     return r && tf ? String(JSON.parse(r.data)[tf.name] ?? '') : '';
   }
   if (f?.type === 'checkbox') return v ? 'Yes' : 'No';
+  // Messages and emails show money in the app's currency (#47) and newer field types as readable text (#34)
+  if (f?.type === 'currency' && Number.isFinite(Number(v))) { const r = { locale: '', currency: 'INR', ...(def.region || {}) }; try { return new Intl.NumberFormat(r.locale || 'en-IN', { style: 'currency', currency: r.currency }).format(Number(v)); } catch { return String(v); } }
+  if (f?.type === 'richtext') return require('./public/richtext.js').toText(v);
+  if (f?.type === 'address' && typeof v === 'object') return ['street', 'city', 'state', 'postal', 'country'].map((k) => v[k]).filter(Boolean).join(', ');
+  if ((f?.type === 'file' || f?.type === 'image') && typeof v === 'object') return v.name || '';
+  if (f?.type === 'signature') return 'Signed';
+  if (f?.type === 'subform') return `${Array.isArray(v) ? v.length : 0} rows`;
   return Array.isArray(v) ? v.join(', ') : String(v);
 }
 // Replaces {{Field_name}} (or {{Field label}}), {{app}}, {{form}} and {{link}} in a template.
@@ -494,7 +501,7 @@ function coerce(f, v) {
 const logRun = (appId, wf, recId, event, ok, detail) => q.logRun.run(appId, wf.id ?? null, wf.name ?? null, recId ?? null, event, ok ? 1 : 0, String(detail || '').slice(0, 500), Date.now());
 
 class WorkflowRun {
-  constructor(appId, def, me) { Object.assign(this, { appId, def, me, messages: [], changed: new Map(), hooks: [], after: [] }); }
+  constructor(appId, def, me) { Object.assign(this, { appId, def, me, messages: [], changed: new Map(), hooks: [], after: [], extra: [] }); }
   form(idOrName) { return (this.def.forms || []).find((f) => f.id === idOrName || f.name === idOrName); }
   appName() { return this._appName ??= q.app.get(this.appId)?.name || 'AppForge'; }
   // rec: {id, createdAt, updatedAt, createdBy, data}; event: 'create' | 'edit' | 'delete'
@@ -570,6 +577,10 @@ class WorkflowRun {
               subject: fillTemplate(ac.subject, ctx), text: fillTemplate(ac.body, ctx),
               attach: ac.attachPdf && rec.id ? [{ kind: 'record-pdf', formId: form.id, recordId: rec.id, template: ac.attachPdf }] : null });
             notes.push(`email queued to ${n} recipient(s)`);
+          } else if (ctx.extraActions?.[ac.type]) {
+            // Connector actions (#33: Slack, Teams, Call an API) – sent after the save, like webhooks
+            this.extra.push({ ac, wf, event, form, rec, appId: this.appId, def: this.def, appName: this.appName() });
+            notes.push(`${ac.type} queued`);
           }
         }
         if (event === 'delete' || !rec.id) dirty = false; // "once" schedules run without a record
@@ -607,6 +618,11 @@ class WorkflowRun {
         } catch (e) { logRun(this.appId, a.wf, a.recId, a.event, false, 'after-save script could not save: ' + e.message); }
       }
     })().catch((e) => log.error('after-save scripts failed', { err: e }));
+    for (const x of this.extra) {
+      ctx.extraActions[x.ac.type](x)
+        .then((detail) => logRun(this.appId, x.wf, x.rec.id, x.event, true, detail))
+        .catch((e) => logRun(this.appId, x.wf, x.rec.id, x.event, false, `${x.ac.type} failed: ${e.code && e.code !== 'EBLOCKED' ? e.code : e.message}`));
+    }
     for (const h of this.hooks) {
       const body = JSON.stringify({ event: h.event, app: this.appId, form: h.form.name, workflow: h.wf.name, record: { id: h.rec.id, data: h.rec.data }, at: new Date().toISOString() });
       postWebhook(h.url, body)
@@ -1232,7 +1248,7 @@ const ctx = {
   version: VERSION, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, dbPath: DB_PATH, APP_URL, isEmpty,
   recOut, fullApp, withApproval, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
   currentUser, startSession, userOut, hashPassword, checkPassword, rateLimit, postWebhook, isPrivateIp, guardedLookup,
-  schedulerLastTick: () => schedulerLastTick, als,
+  schedulerLastTick: () => schedulerLastTick, als, appUrl: APP_URL, fillTemplate,
 };
 const modules = [];
 const addModule = (m) => { const mod = m(ctx); if (mod) modules.push(mod); return mod; };
@@ -1245,6 +1261,7 @@ ctx.pdf = addModule(require('./lib/pdf'));
 ctx.migrateData = migrateData;
 ctx.publishing = addModule(require('./lib/publishing'));
 addModule(require('./lib/mcp'));
+addModule(require('./lib/integrations'));
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------
@@ -1291,7 +1308,7 @@ async function handler(req, res) {
         const ct = req.headers['content-type'] || '';
         if (['POST', 'PATCH', 'PUT'].includes(req.method) && !ct.includes('application/json') && !ctx.allowsRawBody?.(parts, ct)) throw new HttpError(415, 'Send JSON');
       }
-      me = currentUser(req);
+      me = parts[1] === 'hooks' ? null : currentUser(req);   // incoming webhooks bring their own token (#33)
       setActor(me);
       // The app this request is about (field checks such as uploaded files use it, #34)
       if ((parts[1] === 'apps' || parts[1] === 'portal') && parts[2]) { const st = als.getStore(); if (st) st.appId = parts[2]; }
