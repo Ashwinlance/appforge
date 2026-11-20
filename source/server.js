@@ -585,7 +585,7 @@ class WorkflowRun {
             notes.push(`email queued to ${n} recipient(s)`);
           } else if (ctx.extraActions?.[ac.type]) {
             // Connector actions (#33: Slack, Teams, Call an API) – sent after the save, like webhooks
-            this.extra.push({ ac, wf, event, form, rec, appId: this.appId, def: this.def, appName: this.appName() });
+            this.extra.push({ ac, wf, event, form, rec, appId: this.appId, def: this.def, appName: this.appName(), me: this.me });
             notes.push(`${ac.type} queued`);
           }
         }
@@ -843,8 +843,8 @@ async function appsApi(req, res, parts, url, me) {
       let def;
       if (b.definition) {
         need(canBuild(me), 'Only admins and developers can change app design');
-        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [], region = null, translations = null } = b.definition;
-        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates, region, translations };
+        const { name, forms = [], reports = [], workflows = [], pages = [], approvals = [], portal = null, functions = [], permissions = null, templates = [], region = null, translations = null, agents = [] } = b.definition;
+        def = { forms, reports, workflows, pages, approvals, portal, functions, permissions, templates, region, translations, agents: Array.isArray(agents) ? agents.filter((g) => g && typeof g.id === 'string').slice(0, 50).map((g) => ({ id: g.id, name: String(g.name || 'Agent').slice(0, 100), instructions: String(g.instructions || '').slice(0, 8000), tools: g.tools === 'write' ? 'write' : 'read' })) : [] };
         if (draftRow && !draftRow.publishing) migrateData(appId, JSON.parse(draftRow.definition), def);
         q.upsertApp.run(appId, String(name || 'Untitled'), JSON.stringify(def), Date.now());
         auditDesign(appId, String(name || 'Untitled'), !draftRow, me);
@@ -1272,6 +1272,7 @@ addModule(require('./lib/mcp'));
 addModule(require('./lib/integrations'));
 addModule(require('./lib/notify'));
 addModule(require('./lib/auth2'));   // after integrations: both add workflow actions
+addModule(require('./lib/assistant'));   // after mcp (uses its tools) and notify (adds workflow actions)
 addModule(require('./lib/fields'));
 
 // ---------- HTTP ----------

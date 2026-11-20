@@ -49,9 +49,12 @@ test('#33 UI: add a Slack connection from the preset, test it, and use it in a w
   await P.waitFor(`/It works/.test(document.getElementById('toast').textContent)`);
   assert.deepEqual(slack, [{ text: 'AppForge test message – the connection works.' }]);
   // the workflow editor offers the connector actions and lists the connection
-  const opts = await P.eval(`(()=>{const d=document.createElement('div');d.innerHTML=actEd('WF.actions',[{type:'slack'}],'render',null,app(),form(app(),${JSON.stringify(S.ord.id)}));return [...d.querySelectorAll('select')].map(s=>[...s.options].map(o=>o.textContent))})()`);
+  // (the editor loads the connection list in the background – wait for it under a busy parallel test run)
+  const ed = `(()=>{const d=document.createElement('div');d.innerHTML=actEd('WF.actions',[{type:'slack'}],'render',null,app(),form(app(),${JSON.stringify(S.ord.id)}));return [...d.querySelectorAll('select')].map(s=>[...s.options].map(o=>o.textContent))})()`;
+  await P.waitFor(`(${ed})[1]?.includes('Sales channel')`, 10000).catch(() => {});
+  const opts = await P.eval(ed);
   assert.ok(opts[0].includes('Post to Slack') && opts[0].includes('Call an API (connection)'));
-  assert.ok(opts[1].includes('Sales channel'));
+  assert.ok(opts[1]?.includes('Sales channel'), JSON.stringify(opts));
 });
 
 test('#33 UI: no script errors', { skip }, () => { assert.deepEqual(P.errors, []); });

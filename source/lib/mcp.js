@@ -11,6 +11,7 @@ module.exports = function mcp(ctx) {
   const { db, send, readBody, HttpError, canBuild } = ctx;
   const S = { type: 'string' };
   const appForm = { app: { ...S, description: 'App name or id (see list_apps)' }, form: { ...S, description: 'Form name or id' } };
+  const OPS = ['=', '!=', 'contains', 'not contains', 'starts', '>', '<', '>=', '<=', 'between', 'in', 'not in', 'empty', 'not empty'];
   const filterSchema = { type: 'array', description: 'Conditions that must all match (or any, see match)', items: { type: 'object', properties: {
     field: { ...S, description: 'Field link name' },
     op: { type: 'string', enum: ['=', '!=', 'contains', 'not contains', 'starts', '>', '<', '>=', '<=', 'between', 'in', 'not in', 'empty', 'not empty', 'before', 'after', 'on'] },
@@ -48,8 +49,13 @@ module.exports = function mcp(ctx) {
   const nextDay = (d) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
   // The tool's filter list → the query engine's condition set (date comparisons become date ranges).
   function conds(f, filters, match) {
-    if (!Array.isArray(filters) || !filters.length) return null;
+    // A filter given as one condition instead of a list is accepted; anything else malformed is an error – silently
+    // ignoring it would answer about all records (a wrong count is worse than an error).
+    if (filters == null || filters === '') return null;
+    if (!Array.isArray(filters)) { if (typeof filters === 'object' && filters.field) filters = [filters]; else fail('filters must be a list of {field, op, value}'); }
+    if (!filters.length) return null;
     return { match: match === 'any' ? 'any' : 'all', rules: filters.map((r) => {
+      if (!r || typeof r !== 'object') fail('each filter must be {field, op, value}');
       const x = f.fields.find((y) => y.name === r.field); if (!x) fail(`No field "${r.field}" in ${f.name}`);
       if (DATE(x) && !['empty', 'not empty'].includes(r.op)) {
         const d = (v) => { const s = String(v ?? ''); if (!/^\d{4}-\d{2}-\d{2}/.test(s)) fail(`${x.label}: use dates like 2026-11-20`); return s.slice(0, 10); };
@@ -64,6 +70,7 @@ module.exports = function mcp(ctx) {
         }
       }
       if (['dropdown', 'radio', 'lookup'].includes(x.type) && (r.op === '=' || r.op === '!=')) return { field: x.name, op: r.op === '=' ? 'in' : 'not in', value: [].concat(r.value ?? '') };
+      if (!OPS.includes(r.op)) fail(`Unknown condition "${r.op}" – use one of: ${OPS.join(', ')}`);
       return { field: x.name, op: r.op, value: r.value, value2: r.value2 };
     }) };
   }
@@ -218,5 +225,6 @@ module.exports = function mcp(ctx) {
     if (!replies.length) { res.writeHead(202); res.end(); return true; }
     return send(res, 200, batch ? replies : replies[0]), true;
   }
+  ctx.mcpRun = run; ctx.mcpTools = TOOLS;   // the in-app assistant and agents (#38) use the same tools
   return { handle, tools: TOOLS };
 };

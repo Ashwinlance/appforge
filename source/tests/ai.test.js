@@ -70,3 +70,16 @@ test('#29 asking for a change keeps the app and applies the change', { timeout: 
   assert.ok(p && ['dropdown', 'radio'].includes(p.type), 'priority added');
   assert.ok(r.body.app.forms.length >= 3, 'other forms kept');
 });
+
+// #38 – the in-app assistant on the real local model: it must look the numbers up with tools, not invent them.
+test('#38 the assistant answers a data question on the real local model, using the tools', { timeout: 300000 }, async (t) => {
+  if (why) return t.skip(why);
+  for (const [qty, status] of [[3, 'New'], [5, 'Shipped'], [7, 'New']]) await S.admin('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Customer: S.asha.id, Qty: qty, Status: status } });
+  const r = await S.user('POST', `/api/apps/${S.appId}/assistant`, { messages: [{ role: 'user', content: 'How many orders have the status New?' }] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  console.log(`assistant (${r.body.model}, ${r.body.ms} ms): ${r.body.reply} | ${JSON.stringify(r.body.steps)}`);
+  assert.ok(r.body.steps.length >= 1, 'it used a tool');
+  assert.ok(r.body.steps.every((s) => ['search_records', 'summarize_records', 'get_record'].includes(s.tool)), 'read-only tools for a question');
+  assert.match(r.body.reply, /\b2\b|\btwo\b/i);
+  assert.ok(!r.body.pending);
+});

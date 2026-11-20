@@ -44,6 +44,22 @@ With a 6 GB+ graphics card you can use better quality with `-Quant Q8_0` (Window
 
 Settings: `AI_PROVIDER=ollama` (default), `OLLAMA_HOST` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL`. Keep Ollama local and don't expose port 11434 to the network.
 
+## AI assistant, agents and AI steps (feature #38)
+
+These use the same local model through Ollama's chat API with tool calling. Nothing is sent outside your machine.
+
+- **✨ Ask AI** (bottom-right corner inside any app, for everyone except portal users) answers questions about the app's data. The model never sees the database directly. It calls the same tools as MCP (`search_records`, `summarize_records`, `get_record`, `create_record`, `update_record`), always with the signed-in person's permissions: hidden fields, record rules and roles apply. When it wants to **add or change** a record, it shows the change with **Confirm / Cancel**. Nothing is written until the person confirms. It cannot delete. Confirmed changes run the form's workflows and are recorded in the audit log as `ai.create_record` / `ai.update_record`. The limit is 40 questions per person per 10 minutes.
+- **Build → AI agents**: named agents with instructions. Each one either *can only read data* or *can read, create and update records* (agents never delete). Builders can **Try it** on the page.
+- **Workflow actions**, which run after the record is saved, with results shown in *Recent runs*:
+  - **Run an AI agent**: give it a task with `{{Field}}` placeholders. It can optionally save the agent's answer into a text field. It acts with the permissions of the person whose action ran the workflow. Scheduled workflows act as the first admin. An agent never re-runs itself for the same record while it is still working on it.
+  - **AI step: fill a field**: a prompt whose answer is saved into a field. For a dropdown or radio field, the answer is forced to one of its choices (JSON schema); for number fields, to a number. An answer that doesn't fit is rejected and logged, not saved.
+
+Settings: the same as the generator (`OLLAMA_HOST`, best installed model), plus `AI_TIMEOUT_MS` (default 300000). With `AI_PROVIDER=anthropic` the assistant is unavailable: it runs on Ollama only.
+
+On this laptop (RTX 3050 Ti, 4 GB), Qwen3-4B answers a data question with one tool call in about 5–16 s.
+
+Small models make mistakes. Answers come from the records, but check important numbers in the report. That's why every change waits for confirmation.
+
 ## Test results
 
 `tests/ai.test.js` runs real generations through AppForge's API with the local model. It is skipped automatically where Ollama or the model isn't installed. Results are recorded in `DEVELOPMENT_PROGRESS.md` (feature #29).
