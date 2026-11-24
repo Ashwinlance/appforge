@@ -449,7 +449,7 @@ function renderBuilder(){
   const f=form(a,V.id)||a.forms[0];V.id=f.id;
   const sel=f.fields.find(x=>x.id===V.sel);
   return `<div class="top"><h1>Form builder</h1>
-    <select style="width:auto" onchange="go({id:this.value,sel:null})">${a.forms.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <select style="width:auto" aria-label="Form" onchange="go({id:this.value,sel:null})">${a.forms.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <button onclick="renameForm()">Rename</button><button class="danger" onclick="delForm()">Delete form</button>
     <button class="primary" onclick="go({sec:'entry'})">Preview</button></div>
   <div class="builder">
@@ -1079,7 +1079,7 @@ function renderInbox(){
     <b>${esc(x.process)}</b> <span class="muted">· ${esc(x.app.name)} / ${esc(x.form.name)}</span>
     <div class="muted">Requested by ${esc(x.requestedBy)} · ${new Date(x.createdAt).toLocaleString()}${x.levels>1?` · level ${x.level+1} of ${x.levels}`:''}</div>
     <div style="margin:8px 0">${apRecordHTML(x)}</div>${apHistory(x)}
-    <textarea id="c_${x.id}" placeholder="Comment (optional)" style="margin-top:8px;min-height:50px"></textarea>
+    <textarea id="c_${x.id}" aria-label="Comment (optional)" placeholder="Comment (optional)" style="margin-top:8px;min-height:50px"></textarea>
     <div class="row" style="margin-top:8px"><button class="primary" onclick="decide('${x.id}','approve')">${t('Approve')}</button><button class="danger" onclick="decide('${x.id}','reject')">${t('Reject')}</button></div></div>`).join('')
     ||`<div class="card muted">${t('Nothing waiting for you.')}</div>`}</div>
   <h3 style="margin:20px 0 8px">Recent (requested or decided by you)</h3>
@@ -1265,7 +1265,7 @@ function renderPortalSettings(){const a=app();
   const P=a.portal=a.portal||{enabled:false,title:a.name,welcome:'',allowSignup:true,forms:[]};
   const url=location.origin+'/portal/'+a.id;
   const pf=fid=>P.forms.find(x=>x.formId===fid);
-  return `<div class="top"><h1>Customer portal</h1>${P.enabled?`<a href="${esc(url)}" target="_blank" rel="noopener"><button class="primary">Open portal</button></a>`:''}</div>
+  return `<div class="top"><h1>Customer portal</h1>${P.enabled?`<button class="primary" onclick="window.open(${esc(JSON.stringify(url))},'_blank','noopener')">Open portal</button>`:''}</div>
   <p class="muted" style="margin-top:-8px">A separate sign-in page for customers, vendors or partners. They only see the forms you choose, and only their own records.</p>
   <div class="card" style="max-width:720px">
     <label class="row f"><input type="checkbox" ${P.enabled?'checked':''} onchange="portalSet('enabled',this.checked)"> <b>Portal enabled</b></label>
@@ -1275,7 +1275,8 @@ function renderPortalSettings(){const a=app();
     <label class="row f"><input type="checkbox" ${P.allowSignup?'checked':''} onchange="portalSet('allowSignup',this.checked)"> Let customers create their own account <span class="muted">(otherwise an admin adds them as Portal users)</span></label></div>
   <h3 style="margin:20px 0 8px">Forms in the portal</h3>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${a.forms.map(f=>{const c=pf(f.id),emails=f.fields.filter(x=>x.type==='email');
-    const vis=c?f.fields.filter(x=>x.type!=='lookup'&&x.name!==c.owner&&(!c.fields?.length||c.fields.includes(x.name))):[];
+    const lkOk=x=>x.type!=='lookup'||!!pf(x.lookupForm);
+    const vis=c?f.fields.filter(x=>lkOk(x)&&x.name!==c.owner&&(!c.fields?.length||c.fields.includes(x.name))):[];
     const hiddenReq=c?f.fields.filter(x=>x.required&&x.type!=='formula'&&(!vis.includes(x)||(c.readonly||[]).includes(x.name))&&!(x.default??'')&&x.name!==c.owner):[];
     return `<div class="card"><label class="row"><input type="checkbox" ${c?'checked':''} onchange="portalForm('${f.id}',this.checked)"> <b>${esc(f.name)}</b></label>
     ${c?`<div style="margin-top:8px">
@@ -1285,9 +1286,9 @@ function renderPortalSettings(){const a=app();
       <label class="f" style="margin-top:8px"><span>A record belongs to a customer when</span><select onchange="portalPF('${f.id}','owner',this.value)">
         <option value="creator">they submitted it</option>${emails.map(x=>`<option value="${x.name}" ${c.owner===x.name?'selected':''}>its “${esc(x.label)}” field matches their email</option>`).join('')}</select></label>
       <div class="f"><span style="font-weight:600">Fields customers see</span> <span class="muted">(none ticked = all)</span>
-        ${f.fields.filter(x=>x.type!=='lookup'&&x.name!==c.owner).map(x=>`<div class="row"><label class="row" style="flex:1"><input type="checkbox" ${c.fields?.includes(x.name)?'checked':''} onchange="portalField('${f.id}','${x.name}',this.checked)"> ${esc(x.label)}</label>
+        ${f.fields.filter(x=>lkOk(x)&&x.name!==c.owner).map(x=>`<div class="row"><label class="row" style="flex:1"><input type="checkbox" ${c.fields?.includes(x.name)?'checked':''} onchange="portalField('${f.id}','${x.name}',this.checked)"> ${esc(x.label)}</label>
           ${x.type==='formula'?'<span class="muted">read-only</span>':`<label class="row muted"><input type="checkbox" ${(c.readonly||[]).includes(x.name)?'checked':''} onchange="portalRO('${f.id}','${x.name}',this.checked)"> read-only</label>`}</div>`).join('')}
-        ${f.fields.some(x=>x.type==='lookup')?'<div class="muted">Lookup fields are never shown in the portal.</div>':''}</div>
+        ${f.fields.some(x=>x.type==='lookup')?`<div class="muted">Lookup fields are shown only when the form they link to is also in the portal, and customers can only choose their own records from it${f.fields.some(x=>x.type==='lookup'&&!pf(x.lookupForm))?` (add ${[...new Set(f.fields.filter(x=>x.type==='lookup'&&!pf(x.lookupForm)).map(x=>esc(a.forms.find(y=>y.id===x.lookupForm)?.name||'?')))].join(', ')} to show the rest)`:''}. A required one is filled in automatically when the customer has exactly one.</div>`:''}</div>
       ${hiddenReq.length&&c.canCreate?`<div class="req">Mandatory but hidden or read-only without a default: ${hiddenReq.map(x=>esc(x.label)).join(', ')}. Customers can't submit until you show these or give them defaults.</div>`:''}
     </div>`:''}</div>`}).join('')||'<div class="card muted">No forms yet.</div>'}</div>`}
 function portalSet(k,v){app().portal[k]=v;save();render()}
@@ -1302,7 +1303,7 @@ const STUB={forms:[],records:{}};
 // Language picker (#47): remembered in this browser and, when signed in, on the account.
 function langPicker(){return `<label class="row" style="gap:6px"><span class="muted">${t('Language')}</span><select style="width:auto" aria-label="${t('Language')}" onchange="chooseLang(this.value)">${Object.entries(I18N.LANGS).map(([k,l])=>`<option value="${k}" ${k===I18N.lang?'selected':''}>${l}</option>`).join('')}</select></label>`}
 async function chooseLang(code){setLang(code);if(API&&ME){try{await call('PUT','api/me/lang',{lang:code});ME.lang=code}catch(e){}}
-  if(/^\/portal\//.test(location.pathname))renderPortal();else if(!ME&&API)renderAuth(false);else render()} // portal forms have no lookups, so display/inputFor never need app data
+  if(/^\/portal\//.test(location.pathname))renderPortal();else if(!ME&&API)renderAuth(false);else render()} // portal lookups use STUB (the customer's own linked records, from /data)
 async function pfetch(method,url,body){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
   const t=await r.text();const j=t?JSON.parse(t):null;if(!r.ok){const e=new Error(j?.error||'Error '+r.status);e.status=r.status;throw e}return j}
 const pmain=h=>document.getElementById('main').innerHTML=h;
@@ -1316,6 +1317,7 @@ async function portalLoad(){
 }
 async function portalData(){PT.denied=null;
   try{PT.data=await pfetch('GET',`/api/portal/${encodeURIComponent(PT.appId)}/data`);
+    const L=PT.data.lookups||{};STUB.forms=Object.entries(L).map(([id,l])=>({id,name:l.name,fields:[{name:'_title',type:'text'}]}));STUB.records=Object.fromEntries(Object.entries(L).map(([id,l])=>[id,l.choices.map(c=>({id:c.id,data:{_title:c.title}}))]));
     if(!PT.tab||!PT.data.forms.some(f=>PT.tab.endsWith(f.id))){const f=PT.data.forms[0];PT.tab=f?(f.canView&&f.records.length?'list:':f.canCreate?'new:':'list:')+f.id:null}}
   catch(e){PT.data=null;if(e.status===403)PT.denied=e.message}
   renderPortal()}

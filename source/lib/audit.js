@@ -15,10 +15,9 @@ module.exports = function audit(ctx) {
   const als = ctx.als || (ctx.als = new AsyncLocalStorage());
   let paused = false;                                     // true while a backup is being restored
   const actor = () => { const s = als.getStore(); return s?.me ? s.me : s?.system ? { id: null, name: s.system } : { id: null, name: 'system' }; };
-  db.function('af_actor_id', () => actor().id ?? null);
-  db.function('af_actor_name', () => actor().name ?? 'system');
-  db.function('af_audit_on', () => (paused ? 0 : 1));
-  db.function('af_now', () => Date.now());
+  // server.js registered these names when it opened the database (so existing triggers compile); fill them in here
+  const fns = { af_actor_id: () => actor().id ?? null, af_actor_name: () => actor().name ?? 'system', af_audit_on: () => (paused ? 0 : 1), af_now: () => Date.now() };
+  if (ctx.sqlFns) Object.assign(ctx.sqlFns, fns); else for (const [k, f] of Object.entries(fns)) db.function(k, f);
   db.exec(`
     CREATE TABLE IF NOT EXISTS record_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

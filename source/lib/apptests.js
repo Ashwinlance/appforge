@@ -65,7 +65,7 @@ module.exports = function apptests(ctx) {
       const mails = db.prepare('SELECT to_addr, subject FROM emails WHERE id > ? ORDER BY id').all(lastMail);
       if (mails.length) out.sends.push({ type: 'email', count: mails.length, detail: mails.slice(0, 10).map((m) => `${m.to_addr}: ${m.subject}`).join('; ') });
       const by = {}; for (const h of run.hooks) (by.webhook ||= []).push(h.url); for (const x of run.extra) (by[x.ac.type] ||= []).push(x.ac.type);
-      for (const a of run.after) (by['after-save script'] ||= []).push('script');
+      if (run.after.length) by['after-save script'] = run.after.map(() => 'script');
       for (const [type, list] of Object.entries(by)) out.sends.push({ type, count: list.length, detail: type === 'webhook' ? list.join('; ') : '' });
       if (out.outcome === 'saved') out.values = JSON.parse(db.prepare('SELECT data FROM records WHERE id = ?').get(rec.id).data);
     } finally {

@@ -36,7 +36,7 @@
         <td>${b.tables.apps ?? 0} apps · ${(b.tables.records ?? 0).toLocaleString()} records · ${b.tables.users ?? 0} users · ${b.uploads} files</td><td>${mb(b.size / 1048576)}</td>
         <td style="white-space:nowrap"><button class="sm" onclick="sysRestore('${esc(b.name)}')">Restore</button> <button class="sm danger" onclick="sysDelBackup('${esc(b.name)}')">Delete</button></td></tr>`).join('')}</tbody></table>` : '<span class="muted">No backups yet.</span>'}</div></div>
     <h3 style="margin:20px 0 8px">Recent log entries</h3>
-    <div class="card"><div class="row" style="margin-bottom:8px"><span class="muted">Show</span><select style="width:auto" onchange="sysLogLevel(this.value)">${['debug', 'info', 'warn', 'error'].map((l) => `<option ${l === logLevel ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="muted">and above</span></div>
+    <div class="card"><div class="row" style="margin-bottom:8px"><span class="muted">Show</span><select style="width:auto" aria-label="Log level" onchange="sysLogLevel(this.value)">${['debug', 'info', 'warn', 'error'].map((l) => `<option ${l === logLevel ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="muted">and above</span></div>
       <div class="tablewrap">${LOGS.length ? `<table><tbody>${LOGS.map((e) => `<tr><td style="white-space:nowrap" class="muted">${new Date(e.t).toLocaleString()}</td><td style="color:${e.level === 'error' ? 'var(--danger)' : e.level === 'warn' ? '#d29922' : 'inherit'}">${esc(e.level)}</td>
         <td>${esc(e.msg)}${Object.keys(e).filter((k) => !['t', 'level', 'msg'].includes(k)).length ? `<div class="muted" style="font-size:12px;word-break:break-all">${esc(JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => !['t', 'level', 'msg'].includes(k)))).slice(0, 400))}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="muted">Nothing at this level.</span>'}</div></div>`;
   }
@@ -68,8 +68,8 @@
   function renderAudit() {
     if (!AUD) { loadAudit(); return '<div class="muted">Loading…</div>'; }
     return `<div class="top"><h1>Audit log</h1><button onclick="audLoad()">Refresh</button></div>
-    <div class="row" style="margin-bottom:12px"><select style="width:auto" onchange="audFilter('action',this.value)"><option value="">All events</option>${AUD.actions.map((a) => `<option value="${esc(a)}" ${a === af.action ? 'selected' : ''}>${esc(DESC[a] || a)}</option>`).join('')}</select>
-      <input style="max-width:240px" placeholder="Search person, email, app…" value="${esc(af.q)}" onchange="audFilter('q',this.value)"></div>
+    <div class="row" style="margin-bottom:12px"><select style="width:auto" aria-label="Event type" onchange="audFilter('action',this.value)"><option value="">All events</option>${AUD.actions.map((a) => `<option value="${esc(a)}" ${a === af.action ? 'selected' : ''}>${esc(DESC[a] || a)}</option>`).join('')}</select>
+      <input style="max-width:240px" aria-label="Search the audit log" placeholder="Search person, email, app…" value="${esc(af.q)}" onchange="audFilter('q',this.value)"></div>
     <div class="card tablewrap">${AUD.entries.length ? `<table><thead><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th><th>IP</th></tr></thead><tbody>${AUD.entries.map((e) => `<tr>
       <td style="white-space:nowrap">${new Date(e.at).toLocaleString()}</td><td>${esc(e.actor_name || '–')}</td>
       <td style="color:${/failed/.test(e.action) ? 'var(--danger)' : 'inherit'}">${esc(DESC[e.action] || e.action)}${e.target ? `<div class="muted">${esc(e.target)}</div>` : ''}</td>

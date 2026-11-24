@@ -5,8 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test --test-concurrency=4 \"tests/**/*.test.js\"",
-    "test:quick": "node -e \"process.env.SKIP_AI=1;require('child_process').execSync('node --test --test-concurrency=4 tests/**/*.test.js',{stdio:'inherit',env:process.env})\""
+    "test": "npm run test:quick && npm run test:ai",
+    "test:quick": "node -e \"process.env.SKIP_AI=1;require('child_process').execSync('node --test --test-concurrency=4 tests/**/*.test.js',{stdio:'inherit',env:process.env})\"",
+    "lint": "eslint .",
+    "test:ai": "node --test --test-timeout=900000 tests/ai.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
@@ -23,6 +25,9 @@
   },
   "version": "1.0.0",
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2"
+    "@eslint/js": "^9.39.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0"
   }
 }

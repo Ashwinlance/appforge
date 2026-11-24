@@ -1,0 +1,5210 @@
+{
+ "summary": {
+  "role": "user",
+  "mobile": false,
+  "pages": 17,
+  "controls": 375,
+  "ok": 281,
+  "input": 92,
+  "validation": 2,
+  "error": 0,
+  "noEffect": 0,
+  "gone": 0
+ },
+ "pages": [
+  "All apps",
+  "My approvals",
+  "🔔 Notifications",
+  "My account",
+  "App home",
+  "Customers",
+  "Orders",
+  "Everything",
+  "All Orders",
+  "Orders board",
+  "Orders chart",
+  "Everything list",
+  "Calendar",
+  "Timeline",
+  "Pivot",
+  "Map",
+  "Dashboard"
+ ],
+ "results": [
+  {
+   "page": "All apps",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Open”",
+   "handler": "openApp('8c72013735')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "navigated",
+    "4 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My approvals",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Refresh”",
+   "handler": "INBOX=null;render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "🔔 Notifications",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Refresh”",
+   "handler": "ntRefresh()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "7 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "🔔 Notifications",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Turn on”",
+   "handler": "ntPushOn()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Notifications are blocked for this site in the browser settings",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "page",
+   "opener": null,
+   "control": "select “English हिन्दी Español Français Deutsch”",
+   "handler": "chooseLang(this.value)",
+   "action": "selected हिन्दी",
+   "status": "OK",
+   "effects": [
+    "2 request(s)",
+    "7 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Turn on”",
+   "handler": "secSetup()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 request(s)",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "dialog",
+   "opener": "Turn on",
+   "control": "button “Turn on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "VALIDATION",
+   "effects": [
+    "browser validation stopped the submit"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "dialog",
+   "opener": "Turn on",
+   "control": "button “Cancel”",
+   "handler": "closeModal()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add a passkey”",
+   "handler": "secPkAdd()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Update password”",
+   "handler": "",
+   "action": "clicked",
+   "status": "VALIDATION",
+   "effects": [
+    "browser validation stopped the submit"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "My account",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Generate key”",
+   "handler": "newKey()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "2 request(s)",
+    "7 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "App home",
+   "scope": "page",
+   "opener": null,
+   "control": "a “open”",
+   "handler": "V.qf=null;go({sec:'report',id:'cb19acd0c9'});return false",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Customers",
+   "scope": "page",
+   "opener": null,
+   "control": "button “View records”",
+   "handler": "go({sec:'report',id:''})",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "navigated",
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Customers",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Name is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Customers",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “View records”",
+   "handler": "go({sec:'report',id:'cb19acd0c9'})",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "navigated",
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Qty is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “View records”",
+   "handler": "go({sec:'report',id:'38d80152f0'})",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "navigated",
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected Open",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected a",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected ★",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Title is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('cb19acd0c9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('cb19acd0c9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('a56d06cdf9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('a56d06cdf9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Qty is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('cb19acd0c9','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All New Packed Shipped”",
+   "handler": "qfSet('cb19acd0c9','Status',this.value)",
+   "action": "selected New",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('cb19acd0c9','@dateField','Due');qfSet('cb19acd0c9','@",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Edit”",
+   "handler": "recordModal('a56d06cdf9','3540fc531c')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “PDF… Standard layout Invoice”",
+   "handler": "if(this.value)recPdf('a56d06cdf9','3540fc531c',this.value);t",
+   "action": "selected Standard layout",
+   "status": "OK",
+   "effects": [
+    "new window"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Print”",
+   "handler": "printRecord()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “History”",
+   "handler": "showHistory('a56d06cdf9','3540fc531c')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected -Select-",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Update”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 request(s)",
+    "toast: Record updated",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Copy”",
+   "handler": "dupRecord('a56d06cdf9','3540fc531c')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Edit”",
+   "handler": "recordModal('a56d06cdf9','041ea9592b')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “PDF… Standard layout Invoice”",
+   "handler": "if(this.value)recPdf('a56d06cdf9','041ea9592b',this.value);t",
+   "action": "selected Standard layout",
+   "status": "OK",
+   "effects": [
+    "new window"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Print”",
+   "handler": "printRecord()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “History”",
+   "handler": "showHistory('a56d06cdf9','041ea9592b')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected -Select-",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Update”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 request(s)",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Copy”",
+   "handler": "dupRecord('a56d06cdf9','041ea9592b')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "toast: Big order! · Sent for approval: Huge",
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Edit”",
+   "handler": "recordModal('a56d06cdf9','54244e2d6a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “PDF… Standard layout Invoice”",
+   "handler": "if(this.value)recPdf('a56d06cdf9','54244e2d6a',this.value);t",
+   "action": "selected Standard layout",
+   "status": "OK",
+   "effects": [
+    "new window"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Print”",
+   "handler": "printRecord()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “History”",
+   "handler": "showHistory('a56d06cdf9','54244e2d6a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected -Select-",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Update”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 request(s)",
+    "toast: Record updated",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Copy”",
+   "handler": "dupRecord('a56d06cdf9','54244e2d6a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "All Orders",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Delete”",
+   "handler": "delRecord('a56d06cdf9','54244e2d6a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "4 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('33620ef438')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('33620ef438')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('a56d06cdf9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('a56d06cdf9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Qty is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('33620ef438','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All New Packed Shipped”",
+   "handler": "qfSet('33620ef438','Status',this.value)",
+   "action": "selected New",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders board",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('33620ef438','@dateField','Due');qfSet('33620ef438','@",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('a8f8430a24')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('a8f8430a24')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('a56d06cdf9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('a56d06cdf9')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- New Packed Shipped”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Qty is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('a8f8430a24','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All New Packed Shipped”",
+   "handler": "qfSet('a8f8430a24','Status',this.value)",
+   "action": "selected New",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Orders chart",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('a8f8430a24','@dateField','Due');qfSet('a8f8430a24','@",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('38d80152f0')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('38d80152f0')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected Open",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected a",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected ★",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Title is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Open Done”",
+   "handler": "qfSet('38d80152f0','Stage',this.value)",
+   "action": "selected Open",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All S M L”",
+   "handler": "qfSet('38d80152f0','Size',this.value)",
+   "action": "selected S",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Yes No”",
+   "handler": "qfSet('38d80152f0','Flag',this.value)",
+   "action": "selected Yes",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('38d80152f0','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "select “Start End When”",
+   "handler": "qfSet('38d80152f0','@dateField',this.value)",
+   "action": "selected End",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('38d80152f0','@dateField','Start');qfSet('38d80152f0',",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Edit”",
+   "handler": "recordModal('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “PDF”",
+   "handler": "recPdf('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "new window"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Print”",
+   "handler": "printRecord()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “💳 Payment link”",
+   "handler": "pyRecord('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “History”",
+   "handler": "showHistory('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected b",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected -Select-",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected –",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Update”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 request(s)",
+    "toast: Record updated",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "dialog",
+   "opener": "Edit",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Everything list",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Copy”",
+   "handler": "dupRecord('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('17bdde4e65')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('17bdde4e65')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected Open",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected a",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected ★",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Title is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Open Done”",
+   "handler": "qfSet('17bdde4e65','Stage',this.value)",
+   "action": "selected Open",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All S M L”",
+   "handler": "qfSet('17bdde4e65','Size',this.value)",
+   "action": "selected S",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Yes No”",
+   "handler": "qfSet('17bdde4e65','Flag',this.value)",
+   "action": "selected Yes",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('17bdde4e65','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "select “Start End When”",
+   "handler": "qfSet('17bdde4e65','@dateField',this.value)",
+   "action": "selected End",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('17bdde4e65','@dateField','Start');qfSet('17bdde4e65',",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “‹”",
+   "handler": "V.cal={rid:'17bdde4e65',ym:'2026-10'};render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “›”",
+   "handler": "V.cal={rid:'17bdde4e65',ym:'2026-12'};render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Today”",
+   "handler": "V.cal={rid:'17bdde4e65',ym:'2026-11'};render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "page",
+   "opener": null,
+   "control": "button “First”",
+   "handler": "recordModal('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “PDF”",
+   "handler": "recPdf('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "new window"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Print”",
+   "handler": "printRecord()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “💳 Payment link”",
+   "handler": "pyRecord('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “History”",
+   "handler": "showHistory('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected b",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected -Select-",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected –",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Update”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 request(s)",
+    "toast: Record updated",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Calendar",
+   "scope": "dialog",
+   "opener": "First",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('2955c97f99')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('2955c97f99')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "toast: Preparing PDF…",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected Open",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected a",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected ★",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Title is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Open Done”",
+   "handler": "qfSet('2955c97f99','Stage',this.value)",
+   "action": "selected Open",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All S M L”",
+   "handler": "qfSet('2955c97f99','Size',this.value)",
+   "action": "selected S",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Yes No”",
+   "handler": "qfSet('2955c97f99','Flag',this.value)",
+   "action": "selected Yes",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('2955c97f99','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “Start End When”",
+   "handler": "qfSet('2955c97f99','@dateField',this.value)",
+   "action": "selected End",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('2955c97f99','@dateField','Start');qfSet('2955c97f99',",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “‹”",
+   "handler": "V.tl={rid:'2955c97f99',from:'2026-09-22',span:92};render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “›”",
+   "handler": "V.tl={rid:'2955c97f99',from:'2026-12-23',span:92};render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Today”",
+   "handler": "V.tl={rid:'2955c97f99',from:'2026-11-06',span:92};render()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "select “2 weeks Month Quarter Year”",
+   "handler": "V.tl={rid:'2955c97f99',from:'2026-11-07',span:+this.value};r",
+   "action": "selected 2 weeks",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "page",
+   "opener": null,
+   "control": "button “First: 2026-11-21”",
+   "handler": "recordModal('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “PDF”",
+   "handler": "recPdf('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "new window"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Print”",
+   "handler": "printRecord()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “💳 Payment link”",
+   "handler": "pyRecord('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “History”",
+   "handler": "showHistory('ba8692a345','689ac1bd0a')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected -",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected b",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected -Select-",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected –",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Update”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog closed",
+    "1 request(s)",
+    "toast: Record updated",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Timeline",
+   "scope": "dialog",
+   "opener": "First: 2026-11-21",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('4eaad62eba')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('4eaad62eba')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "6 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected Open",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected a",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected ★",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Title is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Open Done”",
+   "handler": "qfSet('4eaad62eba','Stage',this.value)",
+   "action": "selected Open",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All S M L”",
+   "handler": "qfSet('4eaad62eba','Size',this.value)",
+   "action": "selected S",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Yes No”",
+   "handler": "qfSet('4eaad62eba','Flag',this.value)",
+   "action": "selected Yes",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('4eaad62eba','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "select “Start End When”",
+   "handler": "qfSet('4eaad62eba','@dateField',this.value)",
+   "action": "selected End",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Pivot",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('4eaad62eba','@dateField','Start');qfSet('4eaad62eba',",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "5 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Export CSV”",
+   "handler": "exportCSV('62076aa3f0')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "button “PDF”",
+   "handler": "reportPdf('62076aa3f0')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 request(s)",
+    "download",
+    "toast: PDF downloaded",
+    "22 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Print”",
+   "handler": "window.print()",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "print"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "button “Import CSV”",
+   "handler": "importCSV('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "file picker opened",
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "button “+ Add record”",
+   "handler": "recordModal('ba8692a345')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "dialog opened",
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Open Done”",
+   "handler": "",
+   "action": "selected Open",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “S”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “M”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "52 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:radio “L”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “a b”",
+   "handler": "",
+   "action": "selected a",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:checkbox “on”",
+   "handler": "",
+   "action": "clicked",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “-Select- Asha”",
+   "handler": "",
+   "action": "selected Asha",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “– ★ ★★ ★★★ ★★★★ ★★★★★”",
+   "handler": "",
+   "action": "selected ★",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “B”",
+   "handler": "rteCmd(this,'bold')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “I”",
+   "handler": "rteCmd(this,'italic')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “U”",
+   "handler": "rteCmd(this,'underline')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "8 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “• List”",
+   "handler": "rteCmd(this,'insertUnorderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “1. List”",
+   "handler": "rteCmd(this,'insertOrderedList')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "12 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Heading”",
+   "handler": "rteCmd(this,'h3')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "9 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Link”",
+   "handler": "rteCmd(this,'link')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Links must start with https://, http:// or mailto:",
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Attachment”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "input:file “Choose Photo”",
+   "handler": "fuPick(this)",
+   "action": "file picker",
+   "status": "OK",
+   "effects": [
+    "file picker opened"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “+ Add row”",
+   "handler": "sfAdd(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "1 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "select “- Unpaid Awaiting payment Paid”",
+   "handler": "",
+   "action": "selected Unpaid",
+   "status": "INPUT",
+   "effects": [],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Submit”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "toast: Title is mandatory",
+    "2 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "rteCmd(this,'removeFormat')",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Clear”",
+   "handler": "sigClear(this)",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "3 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "dialog",
+   "opener": "+ Add record",
+   "control": "button “Reset”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "form cleared"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Open Done”",
+   "handler": "qfSet('62076aa3f0','Stage',this.value)",
+   "action": "selected Open",
+   "status": "OK",
+   "effects": [
+    "199 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All S M L”",
+   "handler": "qfSet('62076aa3f0','Size',this.value)",
+   "action": "selected S",
+   "status": "OK",
+   "effects": [
+    "42 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Yes No”",
+   "handler": "qfSet('62076aa3f0','Flag',this.value)",
+   "action": "selected Yes",
+   "status": "OK",
+   "effects": [
+    "88 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All Asha”",
+   "handler": "qfSet('62076aa3f0','Customer',this.value)",
+   "action": "selected Asha",
+   "status": "OK",
+   "effects": [
+    "313 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "select “Start End When”",
+   "handler": "qfSet('62076aa3f0','@dateField',this.value)",
+   "action": "selected End",
+   "status": "OK",
+   "effects": [
+    "313 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "select “All time Today This week This month Last month Las”",
+   "handler": "qfSet('62076aa3f0','@dateField','Start');qfSet('62076aa3f0',",
+   "action": "selected Today",
+   "status": "OK",
+   "effects": [
+    "276 DOM change(s)"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "a “+”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "a “−”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "a “Leaflet”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Map",
+   "scope": "page",
+   "opener": null,
+   "control": "a “OpenStreetMap”",
+   "handler": "",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  },
+  {
+   "page": "Dashboard",
+   "scope": "page",
+   "opener": null,
+   "control": "a “open”",
+   "handler": "V.qf=null;go({sec:'report',id:'cb19acd0c9'});return false",
+   "action": "clicked",
+   "status": "OK",
+   "effects": [
+    "download"
+   ],
+   "errors": [],
+   "http4xx": []
+  }
+ ]
+}

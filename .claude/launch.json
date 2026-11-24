@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "appforge", "runtimeExecutable": "node", "runtimeArgs": ["source/server.js"], "port": 5178 }
+    { "name": "appforge", "runtimeExecutable": "node", "runtimeArgs": ["source/server.js"], "port": 5178 },
+    { "name": "appforge-qa", "runtimeExecutable": "node", "runtimeArgs": ["source/tests/qa/serve.js"], "port": 3199 }
   ]
 }

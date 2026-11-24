@@ -1,7 +1,7 @@
 // Feature #34 – the new field types in a real headless browser: builder, entry widgets, saving, display, re-editing.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, seed, uid } = require('./helpers');
+const { startServer, seed } = require('./helpers');
 const { launch, findBrowser, sleep } = require('./browser');
 
 const skip = findBrowser() ? false : 'no Chrome or Edge installed (set CHROME_PATH to run the UI tests)';

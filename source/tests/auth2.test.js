@@ -4,7 +4,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { startServer, seed, pw } = require('./helpers');
+const { startServer, seed } = require('./helpers');
 
 // ---- TOTP, written independently of the server's code ----
 const b32dec = (s) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of s) bits += A.indexOf(c).toString(2).padStart(5, '0'); return Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2))); };
@@ -24,12 +24,12 @@ const idp = http.createServer((req, res) => {
     json({}, 404);
   });
 });
-let srv, auto, S, A;
+let srv, auto, S;
 before(async () => {
   await new Promise((r) => idp.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${idp.address().port}`;
   const sso = { ALLOW_PRIVATE_WEBHOOKS: 'true', OIDC_ISSUER: base, OIDC_CLIENT_ID: 'appforge', OIDC_CLIENT_SECRET: 'shh', OIDC_NAME: 'Company login' };
   srv = await startServer(sso); S = await seed(srv);
-  auto = await startServer({ ...sso, OIDC_AUTO_CREATE: 'true', OIDC_ALLOWED_DOMAINS: 'corp.test' }); A = await seed(auto);
+  auto = await startServer({ ...sso, OIDC_AUTO_CREATE: 'true', OIDC_ALLOWED_DOMAINS: 'corp.test' }); await seed(auto);
 });
 after(async () => { idp.close(); await srv.stop(); await auto.stop(); });
 const login = (c, email, password) => c('POST', '/api/login', { email, password });

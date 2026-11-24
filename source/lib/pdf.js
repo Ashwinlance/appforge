@@ -15,7 +15,7 @@ const F = { regular: path.join(FONT, 'DejaVuSans.ttf'), bold: path.join(FONT, 'D
 const INK = '#1c2230', MUTED = '#667085', LINE = '#d0d5dd', ACCENT = '#3b5bdb';
 
 module.exports = function pdf(ctx) {
-  const { db, send, readBody, HttpError, need, canBuild } = ctx;
+  const { db, readBody, HttpError, need } = ctx;
   let PDFDocument; const lib = () => (PDFDocument ||= require('pdfkit'));
   if (!db.prepare('PRAGMA table_info(emails)').all().some((c) => c.name === 'attach')) db.exec('ALTER TABLE emails ADD COLUMN attach TEXT');
 

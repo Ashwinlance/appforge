@@ -205,6 +205,8 @@
     maps = maps.filter((m) => document.body.contains(m.getContainer()));
     let L; try { L = await loadLeaflet(); } catch (e) { el.innerHTML = `<div class="req" style="padding:16px">${esc(e.message)}</div>`; return; }
     if (!document.body.contains(el)) return;
+    // Two quick redraws (e.g. a filter change renders twice) can reach here for the same container: the latest wins.
+    const old = maps.find((m) => m.getContainer() === el); if (old) { old.remove(); maps = maps.filter((m) => m !== old); }
     const map = L.map(el, { scrollWheelZoom: false }); maps.push(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
     const layer = L.featureGroup().addTo(map);

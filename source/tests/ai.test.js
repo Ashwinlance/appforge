@@ -1,3 +1,5 @@
+// Runs one request at a time: the quick assistant test first, then the generations (each can take minutes on a
+// 4 GB GPU, more when another program such as an emulator holds GPU memory).
 // Feature #29 – the AI app generator with a local model through Ollama: Qwen3-4B-Instruct-2507 from Hugging Face when
 // installed, otherwise qwen2.5:3b (generator.js PREFERRED order).
 // Runs real generations, so it needs Ollama running with the model installed (deploy/ollama/install-model.*);
@@ -33,7 +35,20 @@ test('#29 the generator offers the installed models and picks the best recommend
 });
 
 let first;
-test('#29 a description becomes a working app (real local generation)', { timeout: 300000 }, async (t) => {
+// #38 – the in-app assistant on the real local model: it must look the numbers up with tools, not invent them.
+test('#38 the assistant answers a data question on the real local model, using the tools', { timeout: 900000 }, async (t) => {
+  if (why) return t.skip(why);
+  for (const [qty, status] of [[3, 'New'], [5, 'Shipped'], [7, 'New']]) await S.admin('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Customer: S.asha.id, Qty: qty, Status: status } });
+  const r = await S.user('POST', `/api/apps/${S.appId}/assistant`, { messages: [{ role: 'user', content: 'How many orders have the status New?' }] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  console.log(`assistant (${r.body.model}, ${r.body.ms} ms): ${r.body.reply} | ${JSON.stringify(r.body.steps)}`);
+  assert.ok(r.body.steps.length >= 1, 'it used a tool');
+  assert.ok(r.body.steps.every((s) => ['search_records', 'summarize_records', 'get_record'].includes(s.tool)), 'read-only tools for a question');
+  assert.match(r.body.reply, /\b2\b|\btwo\b/i);
+  assert.ok(!r.body.pending);
+});
+
+test('#29 a description becomes a working app (real local generation)', { timeout: 900000 }, async (t) => {
   if (why) return t.skip(why);
   const prompt = 'A small CRM: companies (name, industry, website), contacts linked to a company with email and phone, and deals linked to a company with an amount, a stage (Lead, Proposal, Won, Lost) and a close date. Add a board of deals by stage.';
   const t0 = Date.now(); const r = await gen({ prompt }); const ms = Date.now() - t0;
@@ -59,7 +74,7 @@ test('#29 a description becomes a working app (real local generation)', { timeou
   assert.equal(saved.forms.length, app.forms.length);
 });
 
-test('#29 asking for a change keeps the app and applies the change', { timeout: 300000 }, async (t) => {
+test('#29 asking for a change keeps the app and applies the change', { timeout: 900000 }, async (t) => {
   if (why) return t.skip(why);
   if (!first) return t.skip('the first generation did not run');
   const r = await gen({ prompt: 'Add a "Priority" dropdown (Low, Medium, High) to deals.', previous: first });
@@ -69,17 +84,4 @@ test('#29 asking for a change keeps the app and applies the change', { timeout: 
   const p = deals.fields.find((x) => /priority/i.test(x.label));
   assert.ok(p && ['dropdown', 'radio'].includes(p.type), 'priority added');
   assert.ok(r.body.app.forms.length >= 3, 'other forms kept');
-});
-
-// #38 – the in-app assistant on the real local model: it must look the numbers up with tools, not invent them.
-test('#38 the assistant answers a data question on the real local model, using the tools', { timeout: 300000 }, async (t) => {
-  if (why) return t.skip(why);
-  for (const [qty, status] of [[3, 'New'], [5, 'Shipped'], [7, 'New']]) await S.admin('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Customer: S.asha.id, Qty: qty, Status: status } });
-  const r = await S.user('POST', `/api/apps/${S.appId}/assistant`, { messages: [{ role: 'user', content: 'How many orders have the status New?' }] });
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  console.log(`assistant (${r.body.model}, ${r.body.ms} ms): ${r.body.reply} | ${JSON.stringify(r.body.steps)}`);
-  assert.ok(r.body.steps.length >= 1, 'it used a tool');
-  assert.ok(r.body.steps.every((s) => ['search_records', 'summarize_records', 'get_record'].includes(s.tool)), 'read-only tools for a question');
-  assert.match(r.body.reply, /\b2\b|\btwo\b/i);
-  assert.ok(!r.body.pending);
 });

@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { startServer, seed } = require('./helpers');
-const { launch, findBrowser, sleep } = require('./browser');
+const { launch, findBrowser } = require('./browser');
 
 const skip = findBrowser() ? false : 'no Chrome or Edge installed (set CHROME_PATH to run the UI tests)';
 const slack = []; let mock, base, srv, S, B, P;

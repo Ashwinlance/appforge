@@ -1,0 +1,316 @@
+{
+ "summary": {
+  "pages": 38,
+  "controls": 1726,
+  "nested": 0,
+  "unnamed": 0,
+  "notTabbable": 0,
+  "imagesWithoutAlt": 0
+ },
+ "pages": [
+  {
+   "page": "Sign-in page",
+   "controls": 54,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "All apps",
+   "controls": 15,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "My approvals (1)",
+   "controls": 13,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Users & roles",
+   "controls": 15,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Email",
+   "controls": 13,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "🔔 Notifications",
+   "controls": 11,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "System",
+   "controls": 12,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Audit log",
+   "controls": 12,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "My account",
+   "controls": 16,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "App home",
+   "controls": 54,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Customers",
+   "controls": 45,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Orders",
+   "controls": 49,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Everything",
+   "controls": 84,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "All Orders",
+   "controls": 59,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Orders board",
+   "controls": 50,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Orders chart",
+   "controls": 50,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Everything list",
+   "controls": 56,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Calendar",
+   "controls": 57,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Timeline",
+   "controls": 58,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Pivot",
+   "controls": 53,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Map",
+   "controls": 57,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Dashboard",
+   "controls": 54,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Form builder",
+   "controls": 66,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Workflows",
+   "controls": 48,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Approvals",
+   "controls": 43,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Customer portal",
+   "controls": 60,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Functions",
+   "controls": 42,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Permissions",
+   "controls": 63,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Record templates",
+   "controls": 42,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Languages & region",
+   "controls": 109,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Publishing",
+   "controls": 41,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Integrations",
+   "controls": 41,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "AI agents",
+   "controls": 46,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Payments",
+   "controls": 50,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Tests",
+   "controls": 46,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "App settings",
+   "controls": 43,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Record dialog (all field types)",
+   "controls": 97,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  },
+  {
+   "page": "Customer portal",
+   "controls": 2,
+   "nested": [],
+   "unnamed": [],
+   "noTab": [],
+   "imgs": []
+  }
+ ]
+}

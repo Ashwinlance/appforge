@@ -12,11 +12,9 @@
 // Connector actions for workflows (run after the record is saved, results in Recent runs):
 //   { type: 'slack' | 'teams', connection, text }        { type: 'api', connection, method, path, body, save: {field: 'json.path'} }
 const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
 
 module.exports = function integrations(ctx) {
-  const { db, send, readBody, HttpError, need, canBuild, log } = ctx;
+  const { db, send, readBody, HttpError, need, canBuild } = ctx;
   const { request } = require('./netguard');
   db.exec(`
     CREATE TABLE IF NOT EXISTS hooks_in (id TEXT PRIMARY KEY, app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE, name TEXT NOT NULL,

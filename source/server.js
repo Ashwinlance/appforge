@@ -39,6 +39,10 @@ const SESSION_DAYS = 7;
 const ROLES = ['admin', 'developer', 'user', 'portal']; // portal = external customer; only sees /portal/:app
 const DB_PATH = process.env.DB || path.join(__dirname, 'appforge.db');
 const db = new DatabaseSync(DB_PATH);
+// SQL functions called by the record-history triggers (lib/audit.js fills in the real ones). They must exist before
+// any statement touching `records` is prepared: a database that already has the triggers can't be opened otherwise.
+const sqlFns = { af_actor_id: () => null, af_actor_name: () => 'system', af_audit_on: () => 0, af_now: () => Date.now() };
+for (const name of Object.keys(sqlFns)) db.function(name, (...a) => sqlFns[name](...a));
 
 db.exec(`
 PRAGMA journal_mode = WAL;
@@ -1127,12 +1131,15 @@ function portalOf(appId) {
   return { row, def, p };
 }
 const portalForms = (def, p) => (p.forms || []).map((pf) => ({ pf, form: (def.forms || []).find((f) => f.id === pf.formId) })).filter((x) => x.form && (x.pf.canCreate || x.pf.canView));
-const visibleFields = (form, pf) => form.fields.filter((f) => f.type !== 'lookup' && f.name !== pf.owner && (!pf.fields?.length || pf.fields.includes(f.name)));
+// Lookups are shown only when `lk(field)` says the form they link to is also in the portal (customers then pick from
+// their own records there); otherwise they stay hidden.
+const visibleFields = (form, pf, lk = () => false) => form.fields.filter((f) => (f.type !== 'lookup' || lk(f)) && f.name !== pf.owner && (!pf.fields?.length || pf.fields.includes(f.name)));
 const editable = (f, pf) => f.type !== 'formula' && !(pf.readonly || []).includes(f.name); // shown but not changeable by customers
 const ownsRecord =(pf, r, me) => (!pf.owner || pf.owner === 'creator' ? r.createdBy === me.id : String(r.data[pf.owner] ?? '').toLowerCase() === me.email.toLowerCase());
-function portalRec(rec, form, pf, def) {
+function portalRec(rec, form, pf, def, lk, own) {
   const data = {};
-  for (const f of visibleFields(form, pf)) data[f.name] = rec.data[f.name];
+  // a lookup only shows a linked record the customer owns (never another customer's record id)
+  for (const f of visibleFields(form, pf, lk)) data[f.name] = f.type === 'lookup' ? (own(f).some((c) => c.id === rec.data[f.name]) ? rec.data[f.name] : null) : rec.data[f.name];
   const o = { id: rec.id, createdAt: rec.createdAt, updatedAt: rec.updatedAt, data };
   const a = q.recordApproval.get(rec.id); if (a) o.approval = apOut(a, def);
   return o;
@@ -1159,34 +1166,58 @@ async function portalApi(req, res, parts, me) {
   // Portal users need access to this app's portal; admins/developers may open it to preview.
   need(me.role === 'portal' ? !!q.hasAccess.get(me.id, appId) : canBuild(me), 'Your account does not have access to this portal');
   const list = portalForms(def, p);
+  // Lookups: offered only when the linked form is also in the portal, and only with the customer's own records there
+  // (by that form's ownership rule). The server checks every chosen id, so another customer's record can't be linked.
+  const target = (f) => (f.type === 'lookup' ? list.find((x) => x.form.id === f.lookupForm) : null);
+  const lk = (f) => !!target(f), ownCache = new Map();
+  const own = (f) => {
+    const t = target(f); if (!t) return [];
+    if (!ownCache.has(t.form.id)) {
+      const k = t.form.fields.find((x) => x.type !== 'lookup')?.name;
+      ownCache.set(t.form.id, q.formRecords.all(appId, t.form.id, 100000, 0).map(recOut).filter((r) => ownsRecord(t.pf, r, me)).map((r) => ({ id: r.id, title: String(r.data[k] ?? r.id) })));
+    }
+    return ownCache.get(t.form.id);
+  };
+  const fixLookups = (form, input, prev = {}) => {
+    for (const f of form.fields) {
+      if (!target(f)) continue;
+      const v = input[f.name], mine = own(f);
+      if (v != null && v !== '') { if (!mine.some((c) => c.id === v)) throw new HttpError(400, `Choose one of your own ${target(f).form.name} records for ${f.label}`); }
+      else if (f.required && (prev[f.name] == null || prev[f.name] === '') && mine.length === 1) input[f.name] = mine[0].id;   // the only one they have
+      else if (f.required && (prev[f.name] == null || prev[f.name] === '') && !mine.length) throw new HttpError(400, `Add your ${target(f).form.name} details first – ${f.label} needs one`);
+    }
+    return input;
+  };
 
   if (sub === 'data' && m === 'GET') {
     return send(res, 200, {
       title: p.title || row.name, welcome: p.welcome || '', me: { name: me.name, email: me.email, role: me.role },
       forms: list.map(({ pf, form }) => ({
         id: form.id, name: form.name, canCreate: !!pf.canCreate, canView: !!pf.canView, canEdit: !!(pf.canEdit && pf.canView),
-        fields: visibleFields(form, pf).map((f) => ({ id: f.id, name: f.name, label: f.label, type: f.type, required: f.required, options: f.options, default: f.default, max: f.max, subFields: f.subFields, readonly: !editable(f, pf) })),
-        records: pf.canView ? q.formRecords.all(appId, form.id, 100000, 0).map(recOut).filter((r) => ownsRecord(pf, r, me)).map((r) => portalRec(r, form, pf, def)).reverse() : [],
+        fields: visibleFields(form, pf, lk).map((f) => ({ id: f.id, name: f.name, label: f.label, type: f.type, ...(f.type === 'lookup' ? { lookupForm: f.lookupForm } : {}), required: f.required, options: f.options, default: f.default, max: f.max, subFields: f.subFields, readonly: !editable(f, pf) })),
+        records: pf.canView ? q.formRecords.all(appId, form.id, 100000, 0).map(recOut).filter((r) => ownsRecord(pf, r, me)).map((r) => portalRec(r, form, pf, def, lk, own)).reverse() : [],
       })),
+      // the customer's own records in linked forms, for lookup choices and display: { formId: { name, choices: [{id, title}] } }
+      lookups: Object.fromEntries(list.flatMap(({ pf, form }) => visibleFields(form, pf, lk).filter((f) => f.type === 'lookup')).map((f) => [f.lookupForm, { name: target(f).form.name, choices: own(f) }])),
     });
   }
   const [, formId, , recId] = parts.slice(3); // forms/:form/records/:rec
   const hit = parts[3] === 'forms' && parts[5] === 'records' && list.find((x) => x.form.id === formId);
   if (!hit) throw new HttpError(404, 'No such endpoint');
-  const { pf, form } = hit, vis = visibleFields(form, pf);
+  const { pf, form } = hit, vis = visibleFields(form, pf, lk);
   const pick = (input) => { const o = {}; for (const f of vis) if (editable(f, pf) && input && f.name in input) o[f.name] = input[f.name]; return o; };
   const write = (rec, event) => {
     const run = new WorkflowRun(appId, def, me);
     tx(() => { q.upsertRec.run(rec.id, appId, form.id, JSON.stringify(rec.data), rec.createdAt, rec.updatedAt ?? null, rec.createdBy); run.fire(form, rec, event); });
     run.finish();
-    return { record: portalRec(rec, form, pf, def), messages: run.messages };
+    return { record: portalRec(rec, form, pf, def, lk, own), messages: run.messages };
   };
   if (!recId && m === 'POST') {
     need(pf.canCreate, 'You cannot submit this form');
     const b = await readBody(req), base = {};
     for (const f of form.fields) if (!(vis.includes(f) && editable(f, pf)) && f.default != null && f.default !== '') base[f.name] = coerce(f, f.default);
     if (pf.owner && pf.owner !== 'creator') base[pf.owner] = me.email; // so the customer owns what they submit
-    const rec = { id: newId(), createdAt: Date.now(), updatedAt: null, createdBy: me.id, data: cleanData(form, pick(b.data), base) };
+    const rec = { id: newId(), createdAt: Date.now(), updatedAt: null, createdBy: me.id, data: cleanData(form, fixLookups(form, pick(b.data), base), base) };
     return send(res, 201, write(rec, 'create'));
   }
   if (recId && (m === 'PATCH' || m === 'PUT')) {
@@ -1194,7 +1225,7 @@ async function portalApi(req, res, parts, me) {
     const r = q.record.get(recId, appId, form.id), existing = r && recOut(r);
     if (!existing || !ownsRecord(pf, existing, me)) throw new HttpError(404, 'Record not found');
     const b = await readBody(req);
-    const rec = { ...existing, updatedAt: Date.now(), data: cleanData(form, pick(b.data), existing.data) };
+    const rec = { ...existing, updatedAt: Date.now(), data: cleanData(form, fixLookups(form, pick(b.data), existing.data), existing.data) };
     return send(res, 200, write(rec, 'edit'));
   }
   throw new HttpError(404, 'No such endpoint');
@@ -1256,7 +1287,7 @@ function auditDesign(appId, name, created, me) {
 // Features added after the core live in lib/*.js. Each gets this shared context and may return a
 // `handle(req, res, parts, url, me)` that answers a request (returns true) or passes it on (false).
 const ctx = {
-  db, q, tx, send, readBody, HttpError, need, canBuild, canSeeApp, newId, sha256, log, config, settingsFile: settings.file,
+  sqlFns, db, q, tx, send, readBody, HttpError, need, canBuild, canSeeApp, newId, sha256, log, config, settingsFile: settings.file,
   version: VERSION, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, dbPath: DB_PATH, APP_URL, isEmpty,
   recOut, fullApp, withApproval, cleanData, cleanValue, computeFormulas, coerce, matches, logRun, queueEmail, kickMail, WorkflowRun,
   currentUser, startSession, userOut, hashPassword, checkPassword, rateLimit, postWebhook, isPrivateIp, guardedLookup,

@@ -7,7 +7,7 @@ const { launch, findBrowser, sleep } = require('./browser');
 
 const skip = findBrowser() ? false : 'no Chrome or Edge installed (set CHROME_PATH to run the UI tests)';
 const NO = 300, NC = 60, STATUS = ['New', 'Packed', 'Shipped'];
-let srv, S, B, P, custIds = [], ids = {}, rep = {};
+let srv, S, B, P, custIds = [], rep = {};
 
 before(async () => {
   if (skip) return;

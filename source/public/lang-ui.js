@@ -35,7 +35,7 @@
         <p class="muted" id="lgPreview" style="margin:10px 0 0">Example: ${esc(fmtMoney(1234567.5, sample))} · ${esc(fmtNumber(1234567.891, sample))} · ${esc(fmtDate('2026-11-20', sample))}</p></div>
       <div class="card"><b>Translations</b> <span class="muted">– what people who choose another language see. Stored values (e.g. a chosen dropdown option) don’t change.</span>
         <div class="row" style="margin:10px 0">${langs.map(([k, l]) => `<button class="${k === TAB ? 'primary' : ''}" onclick="lgTab('${k}')">${esc(l)} <span class="muted">${Object.keys(a.translations[k] || {}).filter((s) => all.some(([x]) => x === s)).length}/${all.length}</span></button>`).join('')}
-          <input style="max-width:220px;margin-left:auto" placeholder="Find a text…" value="${esc(FILTER)}" oninput="lgFilter(this)"></div>
+          <input style="max-width:220px;margin-left:auto" aria-label="Find a text" placeholder="Find a text…" value="${esc(FILTER)}" oninput="lgFilter(this)"></div>
         <div class="muted" style="margin-bottom:6px">${done} of ${all.length} translated into ${esc(I18N.LANGS[TAB])}</div>
         <div class="tablewrap"><table><thead><tr><th style="cursor:default">Text</th><th style="cursor:default">Used for</th><th style="cursor:default">${esc(I18N.LANGS[TAB])}</th></tr></thead><tbody>
         ${list.map(([s, w]) => `<tr><td>${esc(s)}</td><td class="muted" style="font-size:12px">${esc(w)}</td><td><input value="${esc(tr[s] || '')}" aria-label="${esc(I18N.LANGS[TAB])}: ${esc(s)}" data-src="${esc(s)}" onchange="lgSet(this)"></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Nothing to translate.</td></tr>'}</tbody></table></div></div>`;

@@ -44,8 +44,8 @@
         return `<div class="rte" style="border:1px solid var(--line);border-radius:6px;background:var(--panel)">
           <div class="row" style="gap:4px;padding:4px;border-bottom:1px solid var(--line)" role="toolbar" aria-label="Formatting">
             ${[['bold', '<b>B</b>', 'Bold'], ['italic', '<i>I</i>', 'Italic'], ['underline', '<u>U</u>', 'Underline'], ['insertUnorderedList', '• List', 'Bulleted list'], ['insertOrderedList', '1. List', 'Numbered list'], ['h3', 'Heading', 'Heading'], ['link', 'Link', 'Link'], ['removeFormat', 'Clear', 'Clear formatting']]
-              .map(([c, l, t]) => `<button type="button" class="sm" title="${t}" aria-label="${t}" onmousedown="event.preventDefault();rteCmd(this,'${c}')">${l}</button>`).join('')}</div>
-          <div class="rte-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(x.label)}" style="min-height:90px;padding:8px 10px;outline:none" oninput="rteSync(this)" onpaste="rtePaste(event,this)" ondrop="rtePaste(event,this)">${AFRich.sanitize(v || '')}</div>
+              .map(([c, l, t]) => `<button type="button" class="sm" title="${t}" aria-label="${t}" onmousedown="event.preventDefault()" onclick="rteCmd(this,'${c}')">${l}</button>`).join('')}</div>
+          <div class="rte-ed" contenteditable="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="${esc(x.label)}" style="min-height:90px;padding:8px 10px;outline:none" oninput="rteSync(this)" onpaste="rtePaste(event,this)" ondrop="rtePaste(event,this)">${AFRich.sanitize(v || '')}</div>
           <input type="hidden" ${n} value="${esc(v || '')}"></div>`;
       case 'signature':
         return `<div class="sig"><input type="hidden" ${n} value="${esc(v || '')}">
@@ -147,8 +147,16 @@
   window.fuClear = (btn) => { const box = btn.closest('.fu'); box.querySelector('input[type=hidden]').value = '""'; box.querySelector('.fu-cur').innerHTML = filePreview(box.dataset.kind, ''); };
 
   window.rteSync = (ed) => { ed.closest('.rte').querySelector('input[type=hidden]').value = AFRich.sanitize(ed.innerHTML); };
+  // Remember each editor's last selection: a toolbar button reached with the keyboard takes the focus (and the
+  // selection) away from the editor, so it is put back before formatting.
+  document.addEventListener('selectionchange', () => {
+    const sel = getSelection(); if (!sel.rangeCount) return;
+    const ed = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)?.closest?.('.rte-ed');
+    if (ed) ed._range = sel.getRangeAt(0).cloneRange();
+  });
   window.rteCmd = (btn, c) => {
-    const ed = btn.closest('.rte').querySelector('.rte-ed'); ed.focus();
+    const ed = btn.closest('.rte').querySelector('.rte-ed'), r = ed._range; ed.focus();
+    if (r && ed.contains(r.commonAncestorContainer)) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
     if (c === 'h3') document.execCommand('formatBlock', false, 'h3');
     else if (c === 'link') { const u = prompt('Link address (https://…)'); if (!u) return; if (!/^(https?:\/\/|mailto:)/i.test(u.trim())) return toast('Links must start with https://, http:// or mailto:'); document.execCommand('createLink', false, u.trim()); }
     else document.execCommand(c, false);

@@ -1,5 +1,5 @@
 // Feature #44 – production deployment: HTTPS, proxy handling, production safety checks, service scripts.
-const { test, before, after } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

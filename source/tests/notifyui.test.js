@@ -2,7 +2,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, seed, uid } = require('./helpers');
-const { launch, findBrowser, sleep } = require('./browser');
+const { launch, findBrowser } = require('./browser');
 
 const skip = findBrowser() ? false : 'no Chrome or Edge installed (set CHROME_PATH to run the UI tests)';
 let srv, S, B, P, rec;

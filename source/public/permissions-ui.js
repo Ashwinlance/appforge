@@ -36,7 +36,7 @@
 
   function roleCard(a, role, ri) {
     return `<div class="card" style="margin-bottom:12px">
-      <div class="row"><input style="max-width:280px;font-weight:600" value="${esc(role.name)}" onchange="peName(${ri},this.value)"><span style="flex:1"></span><button class="sm danger" onclick="peDelRole(${ri})">Delete role</button></div>
+      <div class="row"><input style="max-width:280px;font-weight:600" aria-label="Role name" value="${esc(role.name)}" onchange="peName(${ri},this.value)"><span style="flex:1"></span><button class="sm danger" onclick="peDelRole(${ri})">Delete role</button></div>
       ${a.forms.map((f) => {
         const p = role.forms?.[f.id];
         if (!p) return `<div style="padding:10px 0;border-top:1px solid var(--line)" class="row"><b style="flex:1">${esc(f.name)}</b><span class="muted">No access</span><button class="sm" onclick="peGrant(${ri},'${f.id}')">Give access</button></div>`;
@@ -59,7 +59,7 @@
     if (MEMBERS_ERR) return `<p class="req">${esc(MEMBERS_ERR)}</p>`;
     if (!MEMBERS.length) return '<p class="muted">No users have access to this app yet. Give access under Users (admins).</p>';
     return `<table><thead><tr><th>User</th><th>Email</th><th>Role in this app</th></tr></thead><tbody>${MEMBERS.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td>
-      <td><select style="width:auto" onchange="peAssign('${u.id}',this.value)"><option value="">${a.permissions?.defaultRoleId ? 'App default' : 'Standard access'}</option>${saved.map((r) => `<option value="${r.id}" ${r.id === u.roleId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`;
+      <td><select style="width:auto" aria-label="Role for ${esc(u.name)}" onchange="peAssign('${u.id}',this.value)"><option value="">${a.permissions?.defaultRoleId ? 'App default' : 'Standard access'}</option>${saved.map((r) => `<option value="${r.id}" ${r.id === u.roleId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`;
   }
 
   function renderPermissions(a) {

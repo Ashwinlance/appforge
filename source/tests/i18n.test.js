@@ -5,11 +5,11 @@ const { startServer, seed } = require('./helpers');
 const { launch, findBrowser, sleep } = require('./browser');
 
 const skip = findBrowser() ? false : 'no Chrome or Edge installed (set CHROME_PATH to run the UI tests)';
-let srv, S, B, P, rec;
+let srv, S, B, P;
 before(async () => {
   if (skip) return;
   srv = await startServer(); S = await seed(srv);
-  rec = (await S.admin('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Qty: 2, Price: 1234.5, Status: 'Packed', Due: '2026-11-20' } })).body;
+  await S.admin('POST', `/api/apps/${S.appId}/forms/Orders/records`, { data: { Qty: 2, Price: 1234.5, Status: 'Packed', Due: '2026-11-20' } });
   B = await launch(); P = B.page;
   await P.viewport(1280, 1000, false);
   await P.goto(srv.base + '/');
