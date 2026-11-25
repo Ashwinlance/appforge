@@ -4,3 +4,5 @@
 *.pdf binary
 *.zip binary
 *.db binary
+*.bat text eol=crlf
+*.cmd text eol=crlf
