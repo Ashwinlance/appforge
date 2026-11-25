@@ -12,7 +12,7 @@ Classifications: **PASS** – tested and working · **FIXED** – was broken, no
 |---|---|
 | Features in scope | 50 (DEVELOPMENT_PROGRESS.md) |
 | Features PASS / FIXED | 49 |
-| Features NOT TESTED | 1 – #40 native Android/iOS apps (not built yet: paused for this audit; see §9) |
+| Features BLOCKED | 1 – #40 native apps: **Android PASS** (built after the audit and tested on an emulator, 2026-11-25), **iOS BLOCKED** (needs a Mac with Xcode); see §9 |
 | Interactive elements in the source | 235 buttons, 97 dropdowns, 154 text inputs/areas, 25 links; 209 distinct event handlers, 0 undefined |
 | Controls operated in a real browser | **2,329** across 3 crawl passes (35 + 17 + 35 pages), plus one level into every dialog they open |
 | Controls that failed | **0** after fixes (1 failed in both first passes – fixed) |
@@ -220,7 +220,7 @@ Evidence: **T** = automated tests (`source/tests/`), **C** = crawler (every cont
 | 37 | 2FA, SSO, passkeys | PASS | T (auth2, securityui with a virtual authenticator). A real identity provider or physical key: BLOCKED |
 | 38 | AI assistant and agents | PASS | T (assistant, assistantui, ai: real model), H (real model answer) |
 | 39 | MCP access | PASS | T (mcp, with the official MCP client) |
-| 40 | Native Android / iOS | **NOT TESTED** (not built yet) | Android: SDK, emulators and JDK 17 are available here, so it can be built and tested next. iOS: BLOCKED (needs a Mac with Xcode) |
+| 40 | Native Android / iOS | Android **PASS** · iOS **BLOCKED** | Android: the real APK tested on an Android 14 emulator (`mobile/test/android.e2e.js`, 5/5) and the connect screen in headless Chrome (`connect.test.js`, 3/3); release build compiled and inspected. iOS: Xcode project generated, needs a Mac with Xcode to build. See documentation/MOBILE.md |
 | 41 | Staging / production publishing | PASS | T (publishing, publishui, apptests gate), C |
 | 42 | Backup and restore | PASS | T (ops), H (back up, delete, restore) |
 | 43 | Monitoring, health, logs | PASS | T (ops), C (System page) |
@@ -248,9 +248,10 @@ These parts are implemented and tested against local mocks. They have not been t
 
 ## 11. Remaining development tasks
 
-1. **#40 Native apps.**
-   - Android: build the Capacitor shell (scaffold in `source/mobile/`, not yet committed), build an APK and verify it on the emulator here.
-   - iOS: generate the project and document the Mac steps.
+1. **#40, the remaining parts:**
+   - **iOS:** build and test on a Mac (`npx cap open ios`).
+   - **Android:** sign a release with your own upload key; try a physical phone.
+   - **Push to phones:** Firebase or APNs, with your accounts.
 2. **Final phases of the mission:**
    - `SECURITY_AUDIT.md`
    - `README.md` and `INSTALLATION_GUIDE.md`

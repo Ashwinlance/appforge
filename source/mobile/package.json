@@ -1,0 +1,22 @@
+{
+  "name": "appforge-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AppForge for Android and iOS – a native shell (Capacitor) around your AppForge server",
+  "scripts": {
+    "sync": "node scripts/configure.js && npx cap sync",
+    "android:debug": "node scripts/configure.js && npx cap sync android && node scripts/gradle.js assembleDebug",
+    "android:release": "node scripts/configure.js && npx cap sync android && node scripts/gradle.js bundleRelease",
+    "test:android": "node --test --test-timeout=600000 test/android.e2e.js",
+    "test": "node --test test/connect.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/ios": "^8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2"
+  }
+}
