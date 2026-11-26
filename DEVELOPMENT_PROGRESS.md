@@ -20,6 +20,12 @@ A feature is only VERIFIED after its tests pass. Percentages count VERIFIED feat
 |---|---|---|
 | 0 – Protect the project | VERIFIED | Backup zip + SHA-256 list in `backups/`, verified by extraction (0 mismatches). Working copy in `source/` (0 mismatches). Original left at `E:\project\AppForge`. Git baseline commit. Original configuration in `documentation/ORIGINAL_CONFIGURATION.md`. |
 | 1 – Fix the 8 bugs | VERIFIED | Fixed before the move; re-run in `source/`: `npm test` 12/12 pass. |
+| 2–3 – Build the missing features | VERIFIED (iOS blocked) | #28–#50 built and tested; 49 of 50 features verified; #40 Android verified, iOS needs a Mac |
+| 4 – Integration | VERIFIED | Features combined and tested together (AI over MCP tools and permissions, payments/AI/connectors as workflow actions, publishing gated by app tests, renames updating references, portal lookups respecting ownership) |
+| 5 – Full testing | VERIFIED | 224/224 tests (suite, timing-sensitive tests alone, real AI); QA crawl of 2,329 controls (0 errors); accessibility audit; Android app on an emulator; restart, crash and concurrency tests – QA_AUDIT_REPORT.md |
+| 6 – Performance | VERIFIED | 100,000 records: every query 0.1–0.7 s; 40 people at once: p95 120 ms – FINAL_COMPLETION_REPORT.md §5 |
+| 7 – Security review | VERIFIED | SECURITY_AUDIT.md: 1 vulnerability found and fixed (API key scope), 0 open, 0 dependency vulnerabilities, no secrets in git |
+| 8 – Documentation and release | VERIFIED | README, INSTALLATION_GUIDE, SECURITY_AUDIT, QA_AUDIT_REPORT, FINAL_COMPLETION_REPORT, documentation/; release/appforge-1.0.0.zip verified from a clean install |
 
 ## Bugs
 | Bug | Status | Files | Tests | Result |

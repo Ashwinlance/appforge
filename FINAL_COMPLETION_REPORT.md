@@ -104,7 +104,7 @@ Phase 2 runs on its own because its timings should measure AppForge, not other t
 - **QA crawl:** every control on every page operated in a real browser in 3 passes (admin, regular user, phone): 2,329 controls, **0 errors, 0 dead controls** (`QA_AUDIT_REPORT.md`, `reports/qa/`).
 - **Accessibility:** 38 pages and 1,726 controls; 0 nested controls, 0 unnamed controls, 0 unreachable by keyboard.
 - **Android app:** the real APK on an Android 14 emulator, 5/5, plus the connect screen 3/3 (`reports/mobile/` has screenshots).
-- **Release package:** unpacked into an empty folder, installed from scratch (`npm ci`), then the whole regular suite run from it. Run 1: 206 passed and 10 failed, all in the 100,000-record test, from one server error during setup (§5). Runs 2 and 3: **216 passed, 0 failed**. Lint clean.
+- **Release package (final):** checksum OK. Unpacked into an empty folder, installed from scratch (`npm ci`), then the whole suite without AI run from it: **208 + 12 passed, 0 failed**. Lint clean; `npm audit` 0. An earlier build of the package had one run with a server error during the 100,000-record setup (§5); it passed in every run after that.
 - **Lint:** 0 errors, 0 warnings. **`npm audit`:** 0 vulnerabilities.
 
 ## 5. Performance and reliability
