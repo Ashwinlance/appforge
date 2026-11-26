@@ -1358,6 +1358,10 @@ async function handler(req, res) {
         if (['POST', 'PATCH', 'PUT'].includes(req.method) && !ct.includes('application/json') && !ctx.allowsRawBody?.(parts, ct)) throw new HttpError(415, 'Send JSON');
       }
       me = parts[1] === 'hooks' ? null : currentUser(req);   // incoming webhooks bring their own token (#33)
+      // API keys are for integrations: app data, files, approvals and MCP – never account security (password, 2FA,
+      // passkeys, keys) or admin pages. Checked before the modules, so it holds for every endpoint.
+      if (req.viaKey && !(['apps', 'files', 'approvals', 'people', 'mcp'].includes(parts[1]) || (parts[1] === 'me' && parts.length === 2 && req.method === 'GET')))
+        throw new HttpError(403, 'API keys can only be used for app data, files, approvals and MCP');
       setActor(me);
       // The app this request is about (field checks such as uploaded files use it, #34)
       if ((parts[1] === 'apps' || parts[1] === 'portal') && parts[2]) { const st = als.getStore(); if (st) st.appId = parts[2]; }
@@ -1366,7 +1370,6 @@ async function handler(req, res) {
       if (parts[1] === 'portal') return await portalApi(req, res, parts, me);
       if (parts[1] === 'generate') { if (!me) throw new HttpError(401, 'Not signed in'); return await generateApi(req, res, parts, me); }
       if (parts[1] === 'approvals' || parts[1] === 'people') { if (!me) throw new HttpError(401, 'Not signed in'); return await approvalsApi(req, res, parts, me); }
-      if (req.viaKey && parts[1] !== 'me') throw new HttpError(403, 'API keys can only be used for app data and approvals');
       return await authApi(req, res, parts, me);
     }
     for (const m of modules) if (m.handle && await m.handle(req, res, parts, url, me)) return;
