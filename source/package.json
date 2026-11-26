@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "npm run test:quick && npm run test:ai",
-    "test:quick": "node -e \"process.env.SKIP_AI=1;require('child_process').execSync('node --test --test-concurrency=4 tests/**/*.test.js',{stdio:'inherit',env:process.env})\"",
+    "test:quick": "node tests/run.js",
     "lint": "eslint .",
     "test:ai": "node --test --test-timeout=900000 tests/ai.test.js"
   },
