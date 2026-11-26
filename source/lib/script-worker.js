@@ -12,6 +12,7 @@ const MEMORY = 32 * 1024 * 1024, STACK = 256 * 1024, MAX_HTTP = 10, MAX_LOG = 20
 const { dbPath, syncMs, asyncMs, ctrl: ctrlBuf, data: dataBuf } = workerData;
 const ctrl = ctrlBuf && new Int32Array(ctrlBuf), out = dataBuf && new Uint8Array(dataBuf);
 const db = new DatabaseSync(dbPath, { readOnly: true });     // records() reads committed data only
+db.exec('PRAGMA busy_timeout = 5000');   // wait briefly instead of failing if the file is busy (other connection, antivirus)
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 
 function prelude(functions) {

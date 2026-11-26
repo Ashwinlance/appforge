@@ -147,7 +147,8 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <main id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
-<script src="/static/i18n.js"></script><script src="/static/formula.js"></script><script src="/static/richtext.js"></script>
+<script>window.STATIC=location.protocol==='file:'?'public/':'/static/';   // opened as a file (browser-only mode): the scripts are in public/
+for(const f of ["i18n","formula","richtext"])document.write('<script src="'+STATIC+f+'.js"><\/script>')</script>
 <script>
 /* ---------- storage ---------- */
 const KEY='appforge.v1';
@@ -1369,8 +1370,8 @@ async function portalSave(e,fid,rid){e.preventDefault();const f=pEditable(PT.dat
 // Extension points for the feature modules in /static/*.js: extra top-level pages and sidebar links.
 const EXT={pages:{},links:[],appPages:{},appLinks:[]};   // appPages/appLinks: pages inside an app's Build section
 </script>
-<script src="/static/admin.js"></script>
-<script src="/static/scripting-ui.js"></script><script src="/static/permissions-ui.js"></script><script src="/static/responsive.js"></script><script src="/static/bigdata.js"></script><script src="/static/fields-ui.js"></script><script src="/static/reports-ui.js"></script><script src="/static/pdf-ui.js"></script><script src="/static/lang-ui.js"></script><script src="/static/publish-ui.js"></script><script src="/static/integrations-ui.js"></script><script src="/static/notify-ui.js"></script><script src="/static/security-ui.js"></script><script src="/static/assistant-ui.js"></script><script src="/static/payments-ui.js"></script><script src="/static/apptests-ui.js"></script>
+<script>for(const f of ["admin"])document.write('<script src="'+STATIC+f+'.js"><\/script>')</script>
+<script>for(const f of ["scripting-ui","permissions-ui","responsive","bigdata","fields-ui","reports-ui","pdf-ui","lang-ui","publish-ui","integrations-ui","notify-ui","security-ui","assistant-ui","payments-ui","apptests-ui"])document.write('<script src="'+STATIC+f+'.js"><\/script>')</script>
 <script>if(/^\/portal\/[^/]+\/?$/.test(location.pathname))portalLoad();else load();</script>
 </body>
 </html>

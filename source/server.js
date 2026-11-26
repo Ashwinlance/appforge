@@ -47,6 +47,7 @@ for (const name of Object.keys(sqlFns)) db.function(name, (...a) => sqlFns[name]
 db.exec(`
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000; -- wait up to 5 s instead of failing when the file is briefly busy (script reader, backups, antivirus)
 CREATE TABLE IF NOT EXISTS apps (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

@@ -182,8 +182,8 @@
   function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
     if (leaflet) return leaflet;
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/static/vendor/leaflet/leaflet.css'; document.head.appendChild(css);
-    leaflet = new Promise((ok, fail) => { const s = document.createElement('script'); s.src = '/static/vendor/leaflet/leaflet.js'; s.onload = () => ok(window.L); s.onerror = () => fail(new Error('Could not load the map library')); document.head.appendChild(s); });
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = (window.STATIC || '/static/') + 'vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+    leaflet = new Promise((ok, fail) => { const s = document.createElement('script'); s.src = (window.STATIC || '/static/') + 'vendor/leaflet/leaflet.js'; s.onload = () => ok(window.L); s.onerror = () => fail(new Error('Could not load the map library')); document.head.appendChild(s); });
     return leaflet;
   }
   function mapReport(a, f, r, list) {
