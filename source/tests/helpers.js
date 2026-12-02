@@ -21,7 +21,9 @@ async function startOnce(env) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'appforge-test-'));
   const proc = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DB: path.join(dir, 'test.db'), DATA_DIR: path.join(dir, 'data'),
-      SMTP_HOST: '', OLLAMA_HOST: 'http://127.0.0.1:9', ALLOW_PRIVATE_WEBHOOKS: '', APPFORGE_CONFIG: path.join(dir, 'none.json'), ...env,
+      SMTP_HOST: '', OLLAMA_HOST: 'http://127.0.0.1:9', ALLOW_PRIVATE_WEBHOOKS: '', APPFORGE_CONFIG: path.join(dir, 'none.json'),
+      AUTO_LOGIN: 'false',   // tests exercise real sign-in; tests/autologin.test.js turns automatic sign-in on
+      ...env,
       // passkeys need a host name, not an IP address: { APP_URL: 'localhost' } serves the app as http://localhost:<port>
       ...(env.APP_URL === 'localhost' ? { APP_URL: `http://localhost:${port}` } : {}) },
     stdio: ['ignore', 'pipe', 'pipe'],

@@ -284,7 +284,7 @@ function renderSide(){
   }
   if(ME){
     const G=(sec,txt)=>`<a class="${V.sec===sec?'on':''}" onclick="USERS=null;INBOX=null;go({appId:null,sec:'${sec}',id:null})">${txt}</a>`;
-    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`${t('My approvals')}${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+EXT.links.filter(l=>!l.roles||l.roles.includes(ME.role)).map(l=>G(l.sec,l.label)).join('')+G('account',t('My account'))+`<a onclick="logout()">${t('Sign out')}</a>`;
+    h+=`<div class="h">${esc(ME.name)} · ${ME.role}</div>`+G('inbox',`${t('My approvals')}${PENDING_N?` <b style="color:var(--accent)">(${PENDING_N})</b>`:''}`)+(ME.role==='admin'?G('users','Users & roles'):'')+(ME.role==='admin'?G('email','Email'):'')+EXT.links.filter(l=>!l.roles||l.roles.includes(ME.role)).map(l=>G(l.sec,l.label)).join('')+G('account',t('My account'))+(ME.autoLogin?`<div class="muted" style="padding:6px 9px;font-size:12px" title="${t('No sign-in is needed on this computer (AUTO_LOGIN). Other devices still sign in.')}">${t('Signed in automatically on this computer')}</div>`:`<a onclick="logout()">${t('Sign out')}</a>`);
   }
   document.getElementById('side').innerHTML=h+'</div>';
 }

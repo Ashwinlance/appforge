@@ -13,6 +13,7 @@ Set `APPFORGE_CONFIG` to use a different settings file. Relative paths (`DB`, `D
 | Setting | Default | What it does |
 |---|---|---|
 | `NODE_ENV` | – | Set to `production` on a live server. In production AppForge refuses to start on a non-local `HOST` without HTTPS (see `ALLOW_INSECURE_HTTP`). |
+| `AUTO_LOGIN` | on for a local setup | **Automatic sign-in on this computer.** Opening AppForge here lands straight in the app as the first admin, with no sign-in page. It works only when all of these hold: `HOST` is this computer, `TRUST_PROXY` is off, `NODE_ENV` isn't `production`, the request comes from this machine and is addressed to `localhost`/`127.0.0.1`, and the account has no two-step sign-in. Other devices, the customer portal's customers and API keys sign in as usual. `false` turns it off (everyone signs in); an email address signs in as that account. The System page shows a warning while it's on. |
 | `HOST` | `127.0.0.1` | Address to listen on. Keep `127.0.0.1` behind a reverse proxy; `0.0.0.0` listens on all networks. |
 | `PORT` | `5178` | Port to listen on. |
 | `APP_URL` | `http://HOST:PORT` | Public address, used in email links and the HTTPS redirect. Example: `https://appforge.example.com`. |

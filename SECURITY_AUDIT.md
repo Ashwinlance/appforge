@@ -57,6 +57,15 @@
 
 ## 4. Accepted residual risks
 
+0. **Automatic sign-in on this computer (`AUTO_LOGIN`, added 2026-12-02 on request).**
+   - What it does: on a local, non-production setup, a request without a session that comes from this machine and is addressed to `localhost`/`127.0.0.1` is treated as the first admin. Anyone who can use this computer's browser is therefore the admin, without a password.
+   - What still protects it (tested in `tests/autologin.test.js`):
+     - It is off in production, behind a proxy, and for any other host name, so other devices and DNS-rebinding web pages must sign in.
+     - Cross-site writes are still refused.
+     - It never applies to portal accounts or to an account with two-step sign-in.
+     - A real session or API key always takes precedence.
+   - Turn it off with `AUTO_LOGIN=false` on a shared computer. It is off automatically for a production setup that uses the example settings (`NODE_ENV=production`).
+
 1. **`'unsafe-inline'` in the Content-Security-Policy.**
    - Why: the interface uses inline event handlers, so the policy can't forbid inline script.
    - Mitigation: every value is escaped and rich text is sanitized (proven above). The policy still blocks foreign scripts, framing, plugins and foreign connections.

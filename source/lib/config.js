@@ -22,6 +22,18 @@ function load(baseDir) {
   return { file: loaded };
 }
 
+// Automatic sign-in on this computer: opening AppForge here lands in the app as the local admin, without a sign-in
+// page. Only ever for a local, non-production setup (HOST is this computer, no reverse proxy, NODE_ENV not
+// "production"); on by default there. AUTO_LOGIN=false turns it off; AUTO_LOGIN=<email> signs in as that account.
+// Returns null (off), 'admin' (the first admin) or an email.
+function autoLogin() {
+  const v = String(process.env.AUTO_LOGIN || '').trim(), low = v.toLowerCase();
+  if (['false', '0', 'off', 'no'].includes(low)) return null;
+  const local = ['127.0.0.1', 'localhost', '::1'].includes(process.env.HOST || '127.0.0.1') && process.env.TRUST_PROXY !== 'true' && process.env.NODE_ENV !== 'production';
+  if (!local) return null;
+  return !v || ['true', 'on', 'yes', '1', 'auto', 'admin'].includes(low) ? 'admin' : v;
+}
+
 // Things an admin should know about before going live. Shown on the System page and in /api/admin/system.
 function warnings() {
   const w = [], prod = process.env.NODE_ENV === 'production';
@@ -33,7 +45,10 @@ function warnings() {
   if (process.env.ALLOW_INSECURE_HTTP === 'true') w.push('ALLOW_INSECURE_HTTP is on – the production HTTPS check is disabled.');
   if (proxy && (process.env.HOST || '127.0.0.1') === '0.0.0.0') w.push('TRUST_PROXY is on while listening on all addresses – anyone who can reach the port directly can fake their IP address. Use HOST=127.0.0.1 behind the proxy.');
   if (!prod) w.push('NODE_ENV is not "production".');
+  const auto = autoLogin();
+  if (auto) w.push(`Automatic sign-in is on: anyone using this computer opens AppForge as ${auto === 'admin' ? 'the admin' : auto}, without a password (other devices still sign in). Set AUTO_LOGIN=false to require sign-in.`);
+  else if (process.env.AUTO_LOGIN && !['false', '0', 'off', 'no'].includes(process.env.AUTO_LOGIN.trim().toLowerCase())) w.push('AUTO_LOGIN is ignored: automatic sign-in only works for a local, non-production setup (HOST on this computer, no TRUST_PROXY, NODE_ENV not "production").');
   return w;
 }
 
-module.exports = { load, warnings };
+module.exports = { load, warnings, autoLogin };

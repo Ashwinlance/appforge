@@ -175,6 +175,7 @@ const q = {
   users: db.prepare('SELECT * FROM users ORDER BY created_at'),
   user: db.prepare('SELECT * FROM users WHERE id = ?'),
   userByEmail: db.prepare('SELECT * FROM users WHERE email = ?'),
+  firstAdmin: db.prepare("SELECT * FROM users WHERE role = 'admin' ORDER BY created_at, rowid LIMIT 1"),   // automatic sign-in
   userByKey: db.prepare('SELECT * FROM users WHERE api_key_hash = ?'),
   insertUser: db.prepare('INSERT INTO users (id, email, name, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)'),
   updateUser: db.prepare('UPDATE users SET email = ?, name = ?, role = ? WHERE id = ?'),
@@ -258,9 +259,26 @@ function currentUser(req) {
   if (auth.startsWith('Bearer ')) { const u = q.userByKey.get(sha256(auth.slice(7).trim())); if (!u) throw new HttpError(401, 'Invalid API key'); req.viaKey = true; return u; }
   const tok = cookies(req).af_session;
   const s = tok && q.session.get(sha256(tok), Date.now());
-  if (!s) return null;
+  if (!s) return autoUser(req);
   req.sessionHash = s.token_hash;
   return q.user.get(s.user_id);
+}
+// Automatic sign-in on this computer (AUTO_LOGIN, see lib/config.js). A request with no session is treated as the
+// local admin (or the AUTO_LOGIN account) only when it comes from this machine AND is addressed to localhost /
+// 127.0.0.1 – so never from another device, never through a proxy (auto sign-in is off with TRUST_PROXY), and never
+// for a web page that points its own host name at this machine (DNS rebinding). Not for portal accounts, and not for
+// an account with two-step sign-in (that person asked for a second factor).
+const AUTO_LOGIN = config.autoLogin();
+const LOOPBACK_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const LOCAL_HOST_NAMES = new Set(['localhost', '127.0.0.1', '::1']);
+function autoUser(req) {
+  if (!AUTO_LOGIN || !LOOPBACK_IPS.has(req.socket.remoteAddress)) return null;
+  const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '').replace(/^\[(.*)\]$/, '$1');
+  if (!LOCAL_HOST_NAMES.has(host)) return null;
+  const u = AUTO_LOGIN === 'admin' ? q.firstAdmin.get() : q.userByEmail.get(AUTO_LOGIN);
+  if (!u || u.role === 'portal' || ctx.auth2?.has2fa?.(u.id)) return null;
+  req.autoLogin = true;
+  return u;
 }
 const canBuild = (u) => u.role === 'admin' || u.role === 'developer';
 const canSeeApp = (u, appId) => canBuild(u) || (u.role === 'user' && !!q.hasAccess.get(u.id, appId));
@@ -659,7 +677,7 @@ async function authApi(req, res, parts, me) {
   const m = req.method, p = parts.slice(1).join('/');
   if (p === 'me' && m === 'GET') {
     if (!me) return send(res, 401, { error: 'Not signed in', needsSetup: q.userCount.get().n === 0 });
-    return send(res, 200, userOut(me));
+    return send(res, 200, { ...userOut(me), ...(req.autoLogin ? { autoLogin: true } : {}) });   // signed in automatically on this computer
   }
   if (p === 'setup' && m === 'POST') {
     const b = await readBody(req);

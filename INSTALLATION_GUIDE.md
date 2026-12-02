@@ -57,6 +57,11 @@ npm start
 2. Create the **admin account** (the first person to open it becomes admin, so do this straight away).
 3. As admin, open **System**: it lists anything still to fix (HTTPS, email, production mode…).
 
+After that first account exists, opening AppForge **on this computer** goes straight into the app as that admin, with no sign-in page (automatic sign-in for a local setup).
+- Other devices still sign in.
+- Automatic sign-in is off in production (`NODE_ENV=production`) and behind a proxy.
+- To require sign-in on this computer too (for example, if it is shared), set `AUTO_LOGIN=false`. Details: [CONFIGURATION.md](documentation/CONFIGURATION.md).
+
 ### Desktop shortcut (optional, for use on this computer)
 
 A shortcut with the AppForge icon starts AppForge in the background if it isn't running, then opens it in your browser. Clicking it again just opens the browser.
