@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=AppForge
+GenericName=App builder
+Comment=Start AppForge and open it in your browser
+Exec="@SOURCE@/deploy/linux/appforge-launch.sh"
+Icon=@SOURCE@/public/icons/appforge-256.png
+Terminal=false
+Categories=Office;Development;
+StartupNotify=false
+Actions=stop;
+
+[Desktop Action stop]
+Name=Stop AppForge
+Exec="@SOURCE@/deploy/linux/appforge-launch.sh" --stop

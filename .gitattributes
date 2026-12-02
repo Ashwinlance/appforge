@@ -6,3 +6,4 @@
 *.db binary
 *.bat text eol=crlf
 *.cmd text eol=crlf
+*.ico binary

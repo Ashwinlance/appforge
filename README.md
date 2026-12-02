@@ -56,6 +56,13 @@ npm start
 
 Open <http://127.0.0.1:5178>, create the admin account, then click **Add sample app** or **✨ Generate with AI**.
 
+To start it from a **Desktop icon** instead:
+
+- Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\create-desktop-shortcut.ps1`
+- Linux: `bash deploy/linux/install-desktop-launcher.sh`
+
+See [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md), step 4.
+
 For a server, with HTTPS, a service and backups, follow **[INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md)**.
 
 ## Documentation

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>AppForge</title>
+  <!-- AppForge mark: the brand's rounded blue square, with a white "A" drawn as shapes (no font needed) -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#3b5bdb"/>
+  <path fill="#fff" fill-rule="evenodd" d="M128 46 L201 206 H168 L153 172 H103 L88 206 H55 Z M128 104 L113 144 H143 Z"/>
+</svg>

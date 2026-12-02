@@ -57,6 +57,32 @@ npm start
 2. Create the **admin account** (the first person to open it becomes admin, so do this straight away).
 3. As admin, open **System**: it lists anything still to fix (HTTPS, email, production mode…).
 
+### Desktop shortcut (optional, for use on this computer)
+
+A shortcut with the AppForge icon starts AppForge in the background if it isn't running, then opens it in your browser. Clicking it again just opens the browser.
+
+**Windows:**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\create-desktop-shortcut.ps1 -WithStop
+```
+
+- This adds **AppForge** to the Desktop and the Start menu, and **Stop AppForge** to the Start menu.
+- AppForge's output goes to `data\logs\launcher.log`. If it can't start (no Node.js, components not installed, port taken), a message says why.
+- To remove the shortcuts, run the same command with `-Remove` in place of `-WithStop`.
+
+**Linux** (GNOME, KDE, Xfce, Cinnamon, MATE):
+
+```bash
+bash deploy/linux/install-desktop-launcher.sh
+```
+
+- This adds **AppForge** to the application menu and the Desktop. Right-click it for **Stop AppForge**.
+- If GNOME shows it as untrusted, right-click it → **Allow Launching**.
+- `--remove` removes it.
+
+Both launchers use the same settings as `npm start` (`config/local.json`). If you later install AppForge as a service (step 6), the shortcut finds it running and just opens the browser.
+
 ## 5. HTTPS
 
 Choose one:
