@@ -16,7 +16,14 @@ Built with `git archive` from the release commit. It contains **no** dependencie
 
 **Features:** 49 of 50 verified. The 50th is the native apps: Android verified, iOS needs a Mac to build. Full list: `FINAL_COMPLETION_REPORT.md`, §3.
 
-**Tests:** 224 of 224 passed on the release commit: the whole suite, the timing-sensitive tests on their own, and the real local AI.
+**Tests:** 224 of 224 passed on 2026-11-26: the whole suite, the timing-sensitive tests on their own, and the real local AI.
+
+**Added 2026-12-02:**
+- **Desktop shortcut and icon:** Windows and Linux launchers (`INSTALLATION_GUIDE.md`, step 4).
+- **Automatic sign-in on this computer:** a local setup opens straight into the app as the admin; `AUTO_LOGIN=false` turns it off; see `documentation/CONFIGURATION.md`.
+- **Tests on that version:** the whole suite passed 215 of 215, including 7 new automatic sign-in tests. Lint clean.
+- **Speed check:** the 100,000-record test missed its 2 s target, because the laptop was on battery in "Silent" mode. The previous code failed the same way under the same conditions. See `FINAL_COMPLETION_REPORT.md`, §5.
+- The real-AI tests were not re-run: nothing they use changed.
 
 **Verified from a clean unpack of this package:**
 - checksum OK

@@ -117,6 +117,11 @@ Phase 2 runs on its own because its timings should measure AppForge, not other t
 - Renaming a field across all 100,000 records: 0.86 s.
 - Every query is well under the 2 s target. While the whole suite runs alongside, queries are 2–3× slower, and the search can reach about 2 s.
 
+**Re-run on 2026-12-02**, after adding the desktop launchers and automatic sign-in:
+- The laptop was **on battery in the "Silent" power mode**. Everything was 3–4× slower: import 43–58 s; full-text search 2.1–2.5 s, so the 2 s check failed.
+- The code from **before** those changes, run straight after, was just as slow and failed the same way. The slowdown came from the power mode, not the code.
+- Re-check on mains power in a normal power mode: `npm test`.
+
 **40 people at once** (`tests/resilience.test.js`):
 - 2,400 requests (create, read, query, edit) with **0 errors**.
 - All 600 records and every edit kept.
